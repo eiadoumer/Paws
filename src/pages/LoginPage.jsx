@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import PawIcon from "../components/PawIcon.jsx";
-import { useAppData } from "../context/AppDataContext.jsx";
+import { useAuth } from "../context/useAuth.js";
 
 // Shared Tailwind classes, written once so every field looks the same.
 const labelClass = "mb-1.5 block text-sm font-medium text-navy";
@@ -40,49 +40,84 @@ function readCredentials(form) {
 
 function LoginPage() {
   const navigate = useNavigate();
-  const { data, setData } = useAppData();
+  const location = useLocation();
+  const auth = useAuth();
 
   const [form, setForm] = useState({ email: "", password: "" });
   const [errors, setErrors] = useState({});
   const [loginError, setLoginError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  // Where to go after logging in: back to the page that sent the user here, or the dashboard.
+  const destination = location.state?.from?.pathname || "/dashboard";
 
   function handleChange(e) {
     setForm(readCredentials(e.currentTarget.form));
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
+    if (submitting) return;
     const credentials = readCredentials(e.currentTarget);
     const requestedRole = e.nativeEvent.submitter?.dataset.accountRole;
     setForm(credentials);
     setLoginError("");
-    setData((previous) => ({ ...previous, currentUserId: null }));
+    auth.dismissNotice();
 
     const found = validate(credentials);
     setErrors(found);
     if (Object.keys(found).length > 0) return; // stop if there are errors
 
-    const user = data.users.find(
-      (candidate) =>
-        candidate.email.toLowerCase() === credentials.email.trim().toLowerCase() &&
-        candidate.password === credentials.password,
+    setSubmitting(true);
+    try {
+      const user = await auth.login(credentials.email.trim(), credentials.password);
+
+      if (requestedRole && user.role !== requestedRole) {
+        auth.logout();
+        const accountType = user.role === "shelter" ? "Shelter" : "Adopter";
+        setLoginError(`This account uses the ${accountType} login. Choose Log in as ${accountType}.`);
+        return;
+      }
+
+      navigate(destination, { replace: true });
+    } catch (error) {
+      // 401 is "Email or password is incorrect." The same message for both cases,
+      // so the form doesn't reveal which emails are registered.
+      if (error.fields) setErrors(error.fields);
+      setLoginError(error.message || "Something went wrong. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  if (auth.status === "authenticated" && !submitting) {
+    return (
+      <main className="min-h-screen bg-peach px-4 py-8 sm:flex sm:items-center sm:justify-center sm:py-12">
+        <div className="mx-auto w-full max-w-md rounded-2xl bg-cream p-5 shadow-sm sm:p-8">
+          <PawIcon className="size-8 text-coral" />
+          <h1 className="mt-2 text-2xl font-bold tracking-tight text-navy sm:text-3xl">You're logged in</h1>
+          <p className="mt-1 text-sm text-navy/80">
+            Signed in as <span className="font-semibold">{auth.user.name}</span> ({auth.user.email}).
+          </p>
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+            <Link
+              to="/dashboard"
+              className="flex-1 rounded-lg bg-navy px-4 py-3 text-center font-semibold text-cream hover:bg-navy/90 focus:outline-none focus:ring-2 focus:ring-navy focus:ring-offset-2"
+            >
+              Go to dashboard
+            </Link>
+            <button
+              type="button"
+              onClick={auth.logout}
+              className="flex-1 rounded-lg border border-navy/30 px-4 py-3 font-semibold text-navy hover:bg-peach focus:outline-none focus:ring-2 focus:ring-navy/30"
+            >
+              Log out
+            </button>
+          </div>
+        </div>
+      </main>
     );
-
-    // Same message for both cases, so the form doesn't reveal which emails are registered.
-    if (!user) {
-      setLoginError("Email or password is incorrect");
-      return;
-    }
-
-    if (requestedRole && user.role !== requestedRole) {
-      const accountType = user.role === "shelter" ? "Shelter" : "Adopter";
-      setLoginError(`This account uses the ${accountType} login. Choose Log in as ${accountType}.`);
-      return;
-    }
-
-    setData((previous) => ({ ...previous, currentUserId: user.id }));
-    navigate("/dashboard");
   }
 
   return (
@@ -91,6 +126,12 @@ function LoginPage() {
         <PawIcon className="size-8 text-coral" />
         <h1 className="mt-2 text-2xl font-bold tracking-tight text-navy sm:text-3xl">Welcome back</h1>
         <p className="mt-1 text-sm text-navy/80">Log in to continue your adoption journey.</p>
+
+        {auth.notice && !loginError && (
+          <p role="status" className="mt-5 rounded-lg border border-navy/15 bg-peach px-3 py-2.5 text-sm text-navy">
+            {auth.notice}
+          </p>
+        )}
 
         {loginError && (
           <p role="alert" className="mt-5 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700">
@@ -147,9 +188,10 @@ function LoginPage() {
 
           <button
             type="submit"
-            className="w-full rounded-lg bg-navy px-4 py-3 text-base font-semibold text-cream hover:bg-navy/90 focus:outline-none focus:ring-2 focus:ring-navy focus:ring-offset-2"
+            disabled={submitting}
+            className="w-full rounded-lg bg-navy px-4 py-3 text-base font-semibold text-cream hover:bg-navy/90 focus:outline-none focus:ring-2 focus:ring-navy focus:ring-offset-2 disabled:cursor-wait disabled:opacity-70"
           >
-            Log in
+            {submitting ? "Logging in…" : "Log in"}
           </button>
         </form>
 
@@ -166,7 +208,8 @@ function LoginPage() {
                 type="submit"
                 form="paws-login-form"
                 data-account-role={account.value}
-                className="rounded-lg border border-navy/20 px-4 py-3 text-left hover:border-coral hover:bg-peach focus:outline-none focus:ring-2 focus:ring-coral"
+                disabled={submitting}
+                className="rounded-lg border border-navy/20 px-4 py-3 text-left hover:border-coral hover:bg-peach focus:outline-none focus:ring-2 focus:ring-coral disabled:cursor-wait disabled:opacity-70"
               >
                 <span className="block font-semibold text-navy">Log in as {account.label}</span>
                 <span className="block text-sm text-navy/70">{account.hint}</span>

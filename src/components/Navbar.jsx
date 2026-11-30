@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router";
-import { useAppData } from "../context/AppDataContext.jsx";
+import { useAuth } from "../context/useAuth.js";
 import PawIcon from "./PawIcon.jsx";
 import ThemeToggle from "./ThemeToggle.jsx";
 
@@ -18,15 +18,16 @@ const outlineClass =
 
 // Shown on every page (it sits above <Routes> in App.jsx).
 function Navbar() {
-  const { data, setData } = useAppData();
+  const { user, status, logout } = useAuth();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false); // phone menu: open or closed
 
-  const user = data.users.find((u) => u.id === data.currentUserId);
+  const checkingLogin = status === "loading"; // a saved login is still being checked
+  const firstName = user?.name.split(" ")[0];
   const closeMenu = () => setMenuOpen(false);
 
   function logOut() {
-    setData((previous) => ({ ...previous, currentUserId: null }));
+    logout();
     closeMenu();
     navigate("/");
   }
@@ -57,9 +58,12 @@ function Navbar() {
           <div className="flex items-center gap-2">
             <ThemeToggle />
 
-            <div className="hidden items-center gap-2 md:flex">
-              {user ? (
+            <div className="hidden items-center gap-2 md:flex" aria-busy={checkingLogin}>
+              {checkingLogin ? null : user ? (
                 <>
+                  <span className="max-w-40 truncate px-1 text-sm font-medium text-navy/80" title={`${user.name} (${user.email})`}>
+                    Hi, {firstName}
+                  </span>
                   <button type="button" onClick={logOut} className={outlineClass}>Log out</button>
                 </>
               ) : (
@@ -92,8 +96,13 @@ function Navbar() {
             <NavLink to="/pets" onClick={closeMenu} className={navLinkClass}>Browse pets</NavLink>
             <NavLink to="/shelters" onClick={closeMenu} className={navLinkClass}>Shelters</NavLink>
             {user && <NavLink to="/dashboard" onClick={closeMenu} className={navLinkClass}>Dashboard</NavLink>}
+            {user && (
+              <p className="px-3 pt-2 text-sm text-navy/70">
+                Signed in as <span className="font-semibold text-navy">{user.name}</span>
+              </p>
+            )}
             <div className="flex gap-2 pt-2">
-              {user ? (
+              {checkingLogin ? null : user ? (
                 <button type="button" onClick={logOut} className={`flex-1 ${outlineClass}`}>Log out</button>
               ) : (
                 <>
