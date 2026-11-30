@@ -7,18 +7,18 @@ login state in the frontend, Navbar, and Home's featured pets.
 
 | Where | What |
 |---|---|
-| `server/src/auth/User.js` | The User model (the only one; please don't add another) |
-| `server/src/auth/validation.js` | Input checks for sign-up, login, profile update and deletion |
-| `server/src/auth/tokens.js` | Issuing and verifying JWTs (HS256, with issuer, audience and expiry) |
-| `server/src/auth/authenticate.js` | The shared middleware for protected routes |
-| `server/src/auth/router.js` | The five endpoints |
-| `server/src/auth/index.js` | `createAuthModule()`: one call that wires all of the above |
-| `server/src/auth/openapi.js` | Swagger definitions for Kareem's combined document |
-| `server/test/auth.test.js` | 28 automated tests against a real MongoDB replica set (in memory) |
-| `server/src/app.js`, `src/index.js` | **Temporary** server shell so this can run before Eyad's server exists |
-| `src/context/AuthProvider.jsx`, `useAuth.js` | The shared login state for every page |
-| `src/pages/LoginPage.jsx`, `src/components/Navbar.jsx`, `src/pages/HomePage.jsx` | Connected to the API |
-| `src/api/client.js` | Shawki's API client, copied unchanged to where his README asks |
+| `backend/src/auth/User.js` | The User model (the only one; please don't add another) |
+| `backend/src/auth/validation.js` | Input checks for sign-up, login, profile update and deletion |
+| `backend/src/auth/tokens.js` | Issuing and verifying JWTs (HS256, with issuer, audience and expiry) |
+| `backend/src/auth/authenticate.js` | The shared middleware for protected routes |
+| `backend/src/auth/router.js` | The five endpoints |
+| `backend/src/auth/index.js` | `createAuthModule()`: one call that wires all of the above |
+| `backend/src/auth/openapi.js` | Swagger definitions for Kareem's combined document |
+| `backend/test/auth.test.js` | 28 automated tests against a real MongoDB replica set (in memory or Atlas) |
+| `backend/src/app.js`, `backend/src/index.js` | **Temporary** server shell so this can run before Eyad's server exists |
+| `frontend/src/context/AuthProvider.jsx`, `useAuth.js` | The shared login state for every page |
+| `frontend/src/pages/LoginPage.jsx`, `frontend/src/components/Navbar.jsx`, `frontend/src/pages/HomePage.jsx` | Connected to the API |
+| `frontend/src/api/client.js` | Shawki's API client (already on main), used for every auth request |
 
 ## Endpoints
 
@@ -63,12 +63,12 @@ const listingRoutes = createListingRouters({ connection, Pet, authenticate: auth
 ```
 
 The module throws its errors as `ApiError(status, message, fields)` from
-`server/src/shared/errors.js`, which matches Shawki's. `errorHandler` in that file turns them
+`backend/src/shared/errors.js`, which matches Shawki's. `errorHandler` in that file turns them
 into the agreed shape; use it or your own equivalent. Mongo must be a replica set (Atlas is),
 because sign-up and account deletion use transactions. Call `await auth.User.init()` on start-up
 so the unique email index exists.
 
-`server/src/app.js` and `server/src/index.js` are only a stand-in until your server lands. Keep
+`backend/src/app.js` and `backend/src/index.js` are only a stand-in until your server lands. Keep
 yours and delete mine.
 
 ## Kareem and Shawki: the trusted signed-in user
@@ -179,11 +179,11 @@ const listings = useListingWorkspace({
 });
 ```
 
-`API_BASE_URL` is exported from `src/config.js`.
+`API_BASE_URL` is exported from `frontend/src/config.js`.
 
 ## Environment variables
 
-Backend (`server/.env`, see `server/.env.example`):
+Backend (`backend/.env`, see `backend/.env.example`):
 
 | Name | Example | Notes |
 |---|---|---|
@@ -193,19 +193,19 @@ Backend (`server/.env`, see `server/.env.example`):
 | `CLIENT_ORIGIN` | `http://localhost:5173,https://paws.vercel.app` | Allowed frontend origins for CORS |
 | `PORT` | `4000` | |
 
-Frontend (`.env.local`, see `.env.example`): `VITE_API_URL`, for example `http://localhost:4000/api`.
+Frontend (`frontend/.env.local`, see `frontend/.env.example`): `VITE_API_URL`, for example `http://localhost:4000/api`.
 
 ## Running it locally
 
 ```bash
-cd server
+cd backend
 npm install
 npm run dev:memory     # API on http://localhost:4000/api with a temporary in-memory MongoDB
 # or, with a real database: copy .env.example to .env, fill it in, then
 npm run dev
 ```
 
-In another terminal, from the project root: `npm run dev`, then open http://localhost:5173.
+In another terminal, from the `frontend` folder: `npm run dev`, then open http://localhost:5173.
 
 The first `dev:memory` or `npm test` run downloads a MongoDB binary (about 630 MB on Windows) for the
 in-memory database. On a slow connection, use Atlas instead (below).
@@ -213,12 +213,12 @@ in-memory database. On a slow connection, use Atlas instead (below).
 ## Tests
 
 ```bash
-cd server
+cd backend
 npm test
 ```
 
 With no settings, the tests start a temporary in-memory MongoDB. To run them against Atlas, set
-`MONGODB_TEST_URI` in `server/.env` to a database whose name ends in `-test` (for example
+`MONGODB_TEST_URI` in `backend/.env` to a database whose name ends in `-test` (for example
 `…mongodb.net/paws-test?…`). The tests refuse to run on any other database name, because they
 empty the `users`, `shelters`, `pets` and `adoptionrequests` collections.
 
