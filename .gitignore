@@ -9,6 +9,11 @@ lerna-debug.log*
 
 node_modules
 dist
+
+# Secrets (database passwords, JWT secret). Share .env.example instead.
+.env
+.env.*
+!.env.example
 dist-ssr
 *.local
 
