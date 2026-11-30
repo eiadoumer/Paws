@@ -1,0 +1,27 @@
+{
+  "name": "paws-api",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Paws Phase 2 REST API (Express + MongoDB).",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/index.js",
+    "dev": "node --watch --env-file-if-exists=.env src/index.js",
+    "dev:memory": "node --env-file-if-exists=.env scripts/dev-memory.js",
+    "test": "node --env-file-if-exists=.env --test --test-concurrency=1 test/"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^8.24.11"
+  },
+  "devDependencies": {
+    "mongodb-memory-server": "^10.4.3",
+    "supertest": "^7.3.2"
+  }
+}
