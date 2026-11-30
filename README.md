@@ -46,7 +46,7 @@ Regions are Lebanon's 8 governorates: Beirut, Mount Lebanon, North, Akkar, Beqaa
 1. Download the code:
    ```bash
    git clone https://github.com/eiadoumer/Paws.git
-   cd Paws
+   cd Paws/frontend
    ```
 2. Install the packages the project needs:
    ```bash
@@ -59,6 +59,8 @@ Regions are Lebanon's 8 governorates: Beirut, Mount Lebanon, North, Akkar, Beqaa
 4. Open the link it prints, usually http://localhost:5173
 
 ### Other commands
+Run these inside the `frontend` folder.
+
 | Command | What it does |
 |---|---|
 | `npm run dev` | Starts the site for development. It updates as you save files. |
@@ -149,15 +151,15 @@ To log in by hand, use one of these. All demo accounts use the password **`PawsD
 
 There is no server yet, so the app pretends to have one:
 
-1. **The starting data** is written in [`src/data/mockData.js`](src/data/mockData.js): 8 users, 3 shelters, 18 pets and 12 adoption requests.
-2. **When the app opens**, a shared data box (`AppDataProvider` in [`src/context/AppDataContext.jsx`](src/context/AppDataContext.jsx)) makes a copy of that data and keeps it in React state.
+1. **The starting data** is written in [`frontend/src/data/mockData.js`](frontend/src/data/mockData.js): 8 users, 3 shelters, 18 pets and 12 adoption requests.
+2. **When the app opens**, a shared data box (`AppDataProvider` in [`frontend/src/context/AppDataContext.jsx`](frontend/src/context/AppDataContext.jsx)) makes a copy of that data and keeps it in React state.
 3. **Every page reads from the same box** using `useAppData()`. For example, the Pet List shows `data.pets` and the Home page picks the featured pets from it.
 4. **Pages can change the data** with `setData`. For example, logging in saves who is logged in. Because it is React state, every page that shows that data updates straight away.
 5. **Refreshing the page resets everything** to the starting data, because nothing is saved anywhere. This is expected in Phase 1.
 
 Some helper files keep the data consistent:
-- [`src/data/constants.js`](src/data/constants.js): the allowed values (species, sizes, regions, statuses, roles, age groups), so every page uses the same spelling.
-- [`src/data/selectors.js`](src/data/selectors.js): small functions to get data, like `getFeaturedPets` or `getPetAgeLabel` (turns `30` months into "2 years 6 months").
+- [`frontend/src/data/constants.js`](frontend/src/data/constants.js): the allowed values (species, sizes, regions, statuses, roles, age groups), so every page uses the same spelling.
+- [`frontend/src/data/selectors.js`](frontend/src/data/selectors.js): small functions to get data, like `getFeaturedPets` or `getPetAgeLabel` (turns `30` months into "2 years 6 months").
 
 In Phase 2, the starting data will come from a Node.js server instead. The pages will still use `useAppData()`, so they will need very few changes.
 
@@ -172,9 +174,15 @@ In Phase 2, the starting data will come from a Node.js server instead. The pages
 ## Project folders
 
 ```
-public/images/      pet and shelter photos
-src/components/     reusable pieces (Navbar, Footer, ThemeToggle, PetCard, FilterBar, ...)
-src/context/        the shared data provider
-src/data/           mock data, allowed values and helper functions
-src/pages/          one file per page
+frontend/                     the React website
+  public/images/              pet and shelter photos
+  src/components/             reusable pieces (Navbar, Footer, ThemeToggle, PetCard, FilterBar, ...)
+  src/context/                the shared data provider
+  src/data/                   mock data, allowed values and helper functions
+  src/pages/                  one file per page
+  src/pages/phase2/           Phase 2 versions of two pages, not used yet
+backend/                      the Node.js + Express API (Phase 2, in progress)
+  src/pets/                   pet listing model, routes and checks
+docs/screenshots/             pictures used in this README
+docs/phase2/                  Phase 2 notes
 ```
