@@ -2,31 +2,32 @@ import express from "express";
 import cors from "cors";
 import morgan from "morgan";
 
-import petReadRoutes from "./pets/readRoutes.js";
+import { createAuthModule } from "./auth/index.js";
+import { createPetModel } from "./pets/Pet.js";
+import { createPetReadRouter } from "./pets/readRoutes.js";
+import { ApiError, errorHandler } from "./shared/errors.js";
 
-const app = express();
+// Builds the whole API. The database connection and secrets are passed in, so tests can use their own.
+export function createApp({ connection, jwtSecret, jwtExpiresIn, clientOrigins = ["http://localhost:5173"] }) {
+  const app = express();
+  const auth = createAuthModule({ connection, jwtSecret, jwtExpiresIn });
+  const Pet = createPetModel(connection);
 
-app.use(express.json());
-app.use(morgan("dev"));
-app.use(cors({ origin: process.env.CLIENT_URL || "http://localhost:5173" }));
+  app.disable("x-powered-by");
+  app.use(cors({ origin: clientOrigins }));
+  // 8mb leaves room for pet photos sent with a listing.
+  app.use(express.json({ limit: "8mb" }));
+  if (process.env.NODE_ENV !== "test") app.use(morgan("dev"));
 
-app.get("/api/health", (req, res) => res.json({ ok: true }));
+  app.get("/api/health", (req, res) => res.json({ data: { status: "ok" } }));
 
-// The 404 and error handlers must stay after every route.
+  app.use("/api/auth", auth.routers.auth);
+  app.use("/api/users", auth.routers.users);
+  app.use("/api/pets", createPetReadRouter({ Pet }));
 
-app.use("/api/pets", petReadRoutes);
+  // The 404 and error handlers must stay after every route.
+  app.use((req, res, next) => next(new ApiError(404, "This API route does not exist.")));
+  app.use(errorHandler);
 
-app.use((req, res) => {
-  res.status(404).json({ error: { message: `Route not found: ${req.method} ${req.originalUrl}`, fields: {} } });
-});
-
-// Express treats a 4-argument middleware as the error handler.
-app.use((err, req, res, next) => {
-  const status = err.status || 500;
-  if (status === 500) console.error(err);
-  res.status(status).json({
-    error: { message: status === 500 ? "Something went wrong" : err.message, fields: err.fields || {} },
-  });
-});
-
-export default app;
+  return { app, auth };
+}

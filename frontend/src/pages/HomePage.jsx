@@ -2,9 +2,9 @@ import { Link } from "react-router";
 import FeaturedPetCard from "../components/FeaturedPetCard.jsx";
 import PawIcon from "../components/PawIcon.jsx";
 import SpeciesLink from "../components/SpeciesLink.jsx";
-import { useAppData } from "../context/AppDataContext.jsx";
 import { REGIONS, SPECIES } from "../data/constants.js";
-import { getFeaturedPets, getPetAgeLabel } from "../data/selectors.js";
+import { getPetAgeLabel } from "../data/selectors.js";
+import { useFeaturedPets } from "../hooks/useFeaturedPets.js";
 
 const steps = [
   { title: "Browse", text: "Look through pets from shelters across Lebanon." },
@@ -17,9 +17,22 @@ function labelFor(options, value) {
   return options.find((option) => option.value === value)?.label ?? value;
 }
 
+// Placeholder cards shown while the featured pets load.
+function LoadingCards() {
+  return Array.from({ length: 3 }, (_, index) => (
+    <div key={index} aria-hidden="true" className="animate-pulse overflow-hidden rounded-2xl border border-navy/10 bg-cream">
+      <div className="h-44 bg-peach" />
+      <div className="space-y-3 p-5">
+        <div className="h-5 w-1/2 rounded bg-navy/10" />
+        <div className="h-4 w-3/4 rounded bg-navy/10" />
+        <div className="h-4 w-full rounded bg-navy/10" />
+      </div>
+    </div>
+  ));
+}
+
 function HomePage() {
-  const { data } = useAppData();
-  const featuredPets = getFeaturedPets(data.pets);
+  const featured = useFeaturedPets();
 
   return (
     <main className="bg-cream text-navy">
@@ -77,21 +90,43 @@ function HomePage() {
             See all
           </Link>
         </div>
-        <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {featuredPets.map((pet) => (
-            <FeaturedPetCard
-              key={pet.id}
-              id={pet.id}
-              name={pet.name}
-              speciesLabel={labelFor(SPECIES, pet.species)}
-              age={getPetAgeLabel(pet.ageMonths)}
-              regionLabel={labelFor(REGIONS, pet.region)}
-              description={pet.description}
-              imageUrl={pet.imageUrl}
-              imageAlt={pet.imageAlt}
-            />
-          ))}
-        </div>
+        {featured.status === "error" ? (
+          <div role="alert" className="mt-6 rounded-2xl border border-navy/15 bg-peach p-6">
+            <p className="font-semibold">We couldn't load the featured pets.</p>
+            <p className="mt-1 text-navy/80">{featured.error}</p>
+            <button
+              type="button"
+              onClick={featured.retry}
+              className="mt-4 rounded-lg bg-navy px-5 py-2.5 font-semibold text-cream hover:bg-navy/90 focus:outline-none focus:ring-2 focus:ring-navy focus:ring-offset-2"
+            >
+              Try again
+            </button>
+          </div>
+        ) : featured.status === "ready" && featured.pets.length === 0 ? (
+          <p className="mt-6 rounded-2xl border border-navy/10 bg-cream p-6 text-navy/80">
+            No featured pets right now. <Link to="/pets" className="font-semibold underline underline-offset-4 hover:text-coral">Browse all pets</Link> instead.
+          </p>
+        ) : (
+          <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-busy={featured.status === "loading"}>
+            {featured.status === "loading" ? (
+              <LoadingCards />
+            ) : (
+              featured.pets.map((pet) => (
+                <FeaturedPetCard
+                  key={pet.id}
+                  id={pet.id}
+                  name={pet.name}
+                  speciesLabel={labelFor(SPECIES, pet.species)}
+                  age={getPetAgeLabel(pet.ageMonths)}
+                  regionLabel={labelFor(REGIONS, pet.region)}
+                  description={pet.description}
+                  imageUrl={pet.imageUrl}
+                  imageAlt={pet.imageAlt || `${pet.name}, a ${labelFor(SPECIES, pet.species).toLowerCase()}`}
+                />
+              ))
+            )}
+          </div>
+        )}
       </section>
 
       <section className="bg-peach px-4 py-12">
