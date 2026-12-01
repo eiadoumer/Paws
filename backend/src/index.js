@@ -4,7 +4,7 @@ import { createApp } from './app.js';
 const required = ['MONGODB_URI', 'JWT_SECRET'];
 const missing = required.filter((name) => !process.env[name]);
 if (missing.length) {
-  console.error(`Missing environment variables: ${missing.join(', ')}. Copy server/.env.example to server/.env.`);
+  console.error(`Missing environment variables: ${missing.join(', ')}. Copy backend/.env.example to backend/.env.`);
   process.exit(1);
 }
 
