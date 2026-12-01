@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import mongoose from 'mongoose';
 import { createApp } from './app.js';
 
@@ -8,14 +9,22 @@ if (missing.length) {
   process.exit(1);
 }
 
-const connection = await mongoose.createConnection(process.env.MONGODB_URI).asPromise();
-const { app, auth } = createApp({
-  connection,
-  jwtSecret: process.env.JWT_SECRET,
-  jwtExpiresIn: process.env.JWT_EXPIRES_IN || '2h',
-  clientOrigins: (process.env.CLIENT_ORIGIN || '').split(',').map((origin) => origin.trim()).filter(Boolean),
-});
-await auth.User.init(); // makes sure the unique email index exists
+const PORT = process.env.PORT || 5000;
 
-const port = Number(process.env.PORT) || 4000;
-app.listen(port, () => console.log(`Paws API listening on http://localhost:${port}/api`));
+try {
+  await mongoose.connect(process.env.MONGODB_URI);
+  console.log('Connected to MongoDB');
+
+  const { app, auth } = createApp({
+    connection: mongoose.connection,
+    jwtSecret: process.env.JWT_SECRET,
+    jwtExpiresIn: process.env.JWT_EXPIRES_IN || '2h',
+    clientOrigins: (process.env.CLIENT_URL || 'http://localhost:5173').split(',').map((origin) => origin.trim()).filter(Boolean),
+  });
+  await auth.User.init(); // makes sure the unique email index exists
+
+  app.listen(PORT, () => console.log(`API running on http://localhost:${PORT}`));
+} catch (error) {
+  console.error('Could not connect to MongoDB:', error.message);
+  process.exit(1);
+}

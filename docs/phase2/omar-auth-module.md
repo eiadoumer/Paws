@@ -190,17 +190,17 @@ Backend (`backend/.env`, see `backend/.env.example`):
 | `MONGODB_URI` | `mongodb+srv://…/paws` | Atlas (replica set) connection string |
 | `JWT_SECRET` | 48+ random characters | Required; at least 32 characters. Never commit it |
 | `JWT_EXPIRES_IN` | `2h` | How long a login lasts |
-| `CLIENT_ORIGIN` | `http://localhost:5173,https://paws.vercel.app` | Allowed frontend origins for CORS |
-| `PORT` | `4000` | |
+| `CLIENT_URL` | `http://localhost:5173,https://paws.vercel.app` | Allowed frontend origins for CORS |
+| `PORT` | `5000` | |
 
-Frontend (`frontend/.env.local`, see `frontend/.env.example`): `VITE_API_URL`, for example `http://localhost:4000/api`.
+Frontend (`frontend/.env.local`, see `frontend/.env.example`): `VITE_API_URL`, for example `http://localhost:5000/api`.
 
 ## Running it locally
 
 ```bash
 cd backend
 npm install
-npm run dev:memory     # API on http://localhost:4000/api with a temporary in-memory MongoDB
+npm run dev:memory     # API on http://localhost:5000/api with a temporary in-memory MongoDB
 # or, with a real database: copy .env.example to .env, fill it in, then
 npm run dev
 ```
@@ -258,7 +258,7 @@ code sets a timer for it), and Home against Eyad's real pets endpoint.
 ## Deployment notes (frontend)
 
 - Deploy the frontend (Vercel or Netlify) with `VITE_API_URL` set to the deployed API's `/api` URL.
-- Add the deployed frontend's origin to the backend's `CLIENT_ORIGIN`.
+- Add the deployed frontend's origin to the backend's `CLIENT_URL`.
 - Single-page app routing: configure a rewrite of all paths to `index.html` (Vercel does this for
   Vite projects by default; on Netlify add a `_redirects` file with `/* /index.html 200`).
 - Use a different, long `JWT_SECRET` in production than anywhere else.

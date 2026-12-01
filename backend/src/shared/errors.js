@@ -22,7 +22,5 @@ export function errorHandler(error, _req, res, _next) {
     message = status === 500 ? 'Something went wrong on the server. Please try again.' : 'The request could not be processed.';
   }
 
-  const body = { error: { message } };
-  if (error.fields && Object.keys(error.fields).length) body.error.fields = error.fields;
-  res.status(status).json(body);
+  res.status(status).json({ error: { message, fields: error.fields || {} } });
 }
