@@ -134,7 +134,10 @@ export function createAdoptionRequestRouter({
   // ---------- POST /api/adoption-requests ----------
   router.post("/", async (req, res) => {
     if (req.user.role !== "adopter")
-      throw new ApiError(403, "Only adopter accounts can send adoption requests.");
+      throw new ApiError(
+        403,
+        "Only adopter accounts can send adoption requests.",
+      );
     const { petId, message } = validateNewRequest(req.body);
     const adopterId = signedInId(req);
 
@@ -168,7 +171,10 @@ export function createAdoptionRequestRouter({
     } catch (error) {
       // The unique index catches two identical requests sent at the same moment.
       if (error?.code === 11000)
-        throw new ApiError(409, "You already have a pending request for this pet.");
+        throw new ApiError(
+          409,
+          "You already have a pending request for this pet.",
+        );
       throw error;
     }
 

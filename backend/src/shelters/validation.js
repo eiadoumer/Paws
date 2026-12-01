@@ -52,17 +52,21 @@ export function validateShelter(body, { partial = false } = {}) {
     const text = typeof body[key] === "string" ? body[key].trim() : null;
     if (text === null || text.length < min || text.length > max)
       errors[key] =
-        min === 0 ? `Use up to ${max} characters.` : `Use ${min}–${max} characters.`;
+        min === 0
+          ? `Use up to ${max} characters.`
+          : `Use ${min}–${max} characters.`;
     else values[key] = text;
   }
 
   if (values.email !== undefined) {
-    if (!EMAIL.test(values.email)) errors.email = "Enter a valid email address.";
+    if (!EMAIL.test(values.email))
+      errors.email = "Enter a valid email address.";
     else values.email = values.email.toLowerCase();
   }
 
   if (body.region !== undefined) {
-    if (!REGIONS.includes(body.region)) errors.region = "Choose a valid region.";
+    if (!REGIONS.includes(body.region))
+      errors.region = "Choose a valid region.";
     else values.region = body.region;
   }
 

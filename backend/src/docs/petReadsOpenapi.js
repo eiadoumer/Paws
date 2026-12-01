@@ -42,8 +42,17 @@ export const petReadsOpenapi = {
             { type: "string", pattern: "^[a-fA-F0-9]{24}$" },
             "Only pets of this shelter",
           ),
-          query("featured", { type: "string", enum: ["true"] }, "Only featured pets"),
-          query("limit", { type: "integer", minimum: 1, maximum: 50, default: 12 }),
+          query(
+            "featured",
+            { type: "string", enum: ["true"] },
+            "Only featured pets",
+          ),
+          query("limit", {
+            type: "integer",
+            minimum: 1,
+            maximum: 50,
+            default: 12,
+          }),
           query("offset", { type: "integer", minimum: 0, default: 0 }),
         ],
         responses: {

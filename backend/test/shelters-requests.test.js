@@ -92,15 +92,29 @@ const makePet = (owner, overrides = {}) =>
 const as = (token) => ({ Authorization: `Bearer ${token}` });
 const api = {
   get: (path, token) =>
-    request(app).get(path).set(token ? as(token) : {}),
+    request(app)
+      .get(path)
+      .set(token ? as(token) : {}),
   post: (path, body, token) =>
-    request(app).post(path).set(token ? as(token) : {}).send(body),
+    request(app)
+      .post(path)
+      .set(token ? as(token) : {})
+      .send(body),
   patch: (path, body, token) =>
-    request(app).patch(path).set(token ? as(token) : {}).send(body),
+    request(app)
+      .patch(path)
+      .set(token ? as(token) : {})
+      .send(body),
   del: (path, token) =>
-    request(app).delete(path).set(token ? as(token) : {}),
+    request(app)
+      .delete(path)
+      .set(token ? as(token) : {}),
 };
-const sendRequest = (petId, token, message = "I have a garden and lots of time.") =>
+const sendRequest = (
+  petId,
+  token,
+  message = "I have a garden and lots of time.",
+) =>
   api.post("/api/adoption-requests", { petId: String(petId), message }, token);
 const review = (requestId, status, token) =>
   api.patch(`/api/adoption-requests/${requestId}/status`, { status }, token);

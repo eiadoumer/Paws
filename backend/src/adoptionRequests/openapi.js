@@ -6,9 +6,15 @@ const json = (schema, example) => ({
 });
 const error = (description, message) => ({
   description,
-  ...json(ref("Error"), message ? { error: { message, fields: {} } } : undefined),
+  ...json(
+    ref("Error"),
+    message ? { error: { message, fields: {} } } : undefined,
+  ),
 });
-const unauthorized = error("Not logged in or session expired", "Log in to continue.");
+const unauthorized = error(
+  "Not logged in or session expired",
+  "Log in to continue.",
+);
 const idParam = {
   in: "path",
   name: "id",
@@ -40,8 +46,18 @@ const exampleRequest = {
   createdAt: "2026-11-30T10:00:00.000Z",
   updatedAt: "2026-11-30T10:00:00.000Z",
   pet: { id: "665f1c2e8b3a4d0012ab5001", name: "Maple", status: "pending" },
-  adopter: person("665f1c2e8b3a4d0012ab34cd", "Alex Morgan", "alex@example.com", "adopter"),
-  owner: person("665f1c2e8b3a4d0012ab0004", "Jordan Lee", "central@example.com", "shelter"),
+  adopter: person(
+    "665f1c2e8b3a4d0012ab34cd",
+    "Alex Morgan",
+    "alex@example.com",
+    "adopter",
+  ),
+  owner: person(
+    "665f1c2e8b3a4d0012ab0004",
+    "Jordan Lee",
+    "central@example.com",
+    "shelter",
+  ),
 };
 
 const STATUS_RULES =
@@ -59,7 +75,10 @@ const one = (description) => ({
 const list = (description) => ({
   description,
   ...json(
-    { type: "object", properties: { data: { type: "array", items: ref("AdoptionRequest") } } },
+    {
+      type: "object",
+      properties: { data: { type: "array", items: ref("AdoptionRequest") } },
+    },
     { data: [exampleRequest] },
   ),
 });
@@ -82,7 +101,10 @@ export const adoptionRequestOpenapi = {
         },
         responses: {
           201: one("Request sent; the pet becomes pending"),
-          400: error("Validation failed or an extra field (e.g. adopterId) was sent", "Check the highlighted fields."),
+          400: error(
+            "Validation failed or an extra field (e.g. adopterId) was sent",
+            "Check the highlighted fields.",
+          ),
           401: unauthorized,
           403: error(
             "Own pet, or not an adopter account",
@@ -100,7 +122,8 @@ export const adoptionRequestOpenapi = {
       get: {
         tags: ["Adoption requests"],
         summary: "Requests you sent",
-        description: "Newest first. Only ever returns the signed-in user's requests.",
+        description:
+          "Newest first. Only ever returns the signed-in user's requests.",
         parameters: [statusFilter],
         responses: {
           200: list("Your sent requests"),
@@ -113,7 +136,8 @@ export const adoptionRequestOpenapi = {
       get: {
         tags: ["Adoption requests"],
         summary: "Requests received for your pets",
-        description: "Newest first. Only requests for pets the signed-in user owns.",
+        description:
+          "Newest first. Only requests for pets the signed-in user owns.",
         parameters: [statusFilter],
         responses: {
           200: list("Requests for your listings"),
@@ -136,7 +160,10 @@ export const adoptionRequestOpenapi = {
         },
         responses: {
           200: one("The reviewed request, with the pet's new status"),
-          400: error("Status must be approved or rejected", "Check the highlighted fields."),
+          400: error(
+            "Status must be approved or rejected",
+            "Check the highlighted fields.",
+          ),
           401: unauthorized,
           403: error(
             "Not the pet's owner",
@@ -159,9 +186,15 @@ export const adoptionRequestOpenapi = {
           204: { description: "Deleted; no response body" },
           400: error("Malformed ID", "Invalid request ID."),
           401: unauthorized,
-          403: error("Not your request", "You can only cancel requests you sent."),
+          403: error(
+            "Not your request",
+            "You can only cancel requests you sent.",
+          ),
           404: error("No such request", "Adoption request not found."),
-          409: error("Approved requests stay", "An approved adoption cannot be cancelled."),
+          409: error(
+            "Approved requests stay",
+            "An approved adoption cannot be cancelled.",
+          ),
         },
       },
     },
@@ -209,7 +242,9 @@ export const adoptionRequestOpenapi = {
         type: "object",
         additionalProperties: false,
         required: ["status"],
-        properties: { status: { type: "string", enum: ["approved", "rejected"] } },
+        properties: {
+          status: { type: "string", enum: ["approved", "rejected"] },
+        },
       },
     },
   },

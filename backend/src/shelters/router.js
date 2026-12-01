@@ -19,7 +19,12 @@ const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 //   POST   /       shelter account without a shelter creates one
 //   PATCH  /:id    the shelter's own account edits it
 //   DELETE /:id    the shelter's own account deletes it (only once it has no pet listings)
-export function createShelterRouter({ connection, Shelter, User, authenticate }) {
+export function createShelterRouter({
+  connection,
+  Shelter,
+  User,
+  authenticate,
+}) {
   if (typeof authenticate !== "function")
     throw new Error("JWT authentication middleware is required.");
 
@@ -72,7 +77,8 @@ export function createShelterRouter({ connection, Shelter, User, authenticate })
     }
 
     const limit = req.query.limit === undefined ? 12 : Number(req.query.limit);
-    const offset = req.query.offset === undefined ? 0 : Number(req.query.offset);
+    const offset =
+      req.query.offset === undefined ? 0 : Number(req.query.offset);
     if (!Number.isInteger(limit) || limit < 1 || limit > 50)
       throw new ApiError(400, "Invalid limit.", {
         limit: "Must be a whole number from 1 to 50",

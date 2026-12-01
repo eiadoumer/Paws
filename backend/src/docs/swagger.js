@@ -27,9 +27,15 @@ const TAGS = [
   { name: "Authentication", description: "Register and log in (Omar)" },
   { name: "Users", description: "The signed-in account (Omar)" },
   { name: "Pets", description: "Public pet browsing (Eyad)" },
-  { name: "Pet listings", description: "Your own listings and dashboard (Shawki)" },
+  {
+    name: "Pet listings",
+    description: "Your own listings and dashboard (Shawki)",
+  },
   { name: "Shelters", description: "Shelter profiles (Kareem)" },
-  { name: "Adoption requests", description: "Sending and reviewing requests (Kareem)" },
+  {
+    name: "Adoption requests",
+    description: "Sending and reviewing requests (Kareem)",
+  },
 ];
 
 const HTTP_METHODS = ["get", "post", "put", "patch", "delete"];

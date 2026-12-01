@@ -8,7 +8,10 @@ const json = (schema, example) => ({
 });
 const error = (description, message) => ({
   description,
-  ...json(ref("Error"), message ? { error: { message, fields: {} } } : undefined),
+  ...json(
+    ref("Error"),
+    message ? { error: { message, fields: {} } } : undefined,
+  ),
 });
 const idParam = {
   in: "path",
@@ -80,7 +83,11 @@ export const shelterOpenapi = {
         summary: "List shelters",
         security: [],
         parameters: [
-          { in: "query", name: "region", schema: { type: "string", enum: REGIONS } },
+          {
+            in: "query",
+            name: "region",
+            schema: { type: "string", enum: REGIONS },
+          },
           {
             in: "query",
             name: "search",
@@ -109,7 +116,10 @@ export const shelterOpenapi = {
                   meta: ref("PageMeta"),
                 },
               },
-              { data: [exampleShelter], meta: { total: 1, limit: 12, offset: 0 } },
+              {
+                data: [exampleShelter],
+                meta: { total: 1, limit: 12, offset: 0 },
+              },
             ),
           },
           400: error("Invalid region, limit or offset", "Invalid region."),
@@ -172,7 +182,10 @@ export const shelterOpenapi = {
           200: shelterResponse("Updated shelter"),
           400: error("Validation failed or a protected field was sent"),
           401: error("Not logged in", "Log in to continue."),
-          403: error("Not your shelter", "You can only change your own shelter."),
+          403: error(
+            "Not your shelter",
+            "You can only change your own shelter.",
+          ),
           404: error("No such shelter", "Shelter not found."),
         },
       },
@@ -184,7 +197,10 @@ export const shelterOpenapi = {
         responses: {
           204: { description: "Deleted; no response body" },
           401: error("Not logged in", "Log in to continue."),
-          403: error("Not your shelter", "You can only change your own shelter."),
+          403: error(
+            "Not your shelter",
+            "You can only change your own shelter.",
+          ),
           404: error("No such shelter", "Shelter not found."),
           409: error(
             "The shelter still has pet listings",
