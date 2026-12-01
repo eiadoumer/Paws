@@ -16,7 +16,9 @@ function PetListPage() {
   // The filters live in the URL (/pets?species=dog&size=small), so the Home page's
   // species links arrive pre-filtered and a filtered list can be shared or bookmarked.
   const [searchParams, setSearchParams] = useSearchParams();
-  const filters = Object.fromEntries(FILTER_KEYS.map((key) => [key, searchParams.get(key) || ""]));
+  const filters = Object.fromEntries(
+    FILTER_KEYS.map((key) => [key, searchParams.get(key) || ""]),
+  );
   const page = Math.max(1, Number(searchParams.get("page")) || 1);
 
   // The server filters and pages the pets, so the URL filters become the request's query.
@@ -29,20 +31,38 @@ function PetListPage() {
   // A new key (other filters or a retry) means the saved response is out of date, which is what "loading" means.
   const [retryCount, setRetryCount] = useState(0);
   const requestKey = `${query}#${retryCount}`;
-  const [response, setResponse] = useState({ key: null, pets: [], total: 0, error: "" });
+  const [response, setResponse] = useState({
+    key: null,
+    pets: [],
+    total: 0,
+    error: "",
+  });
   const loading = response.key !== requestKey;
 
   useEffect(() => {
     const controller = new AbortController();
 
     client
-      .request(`/pets?${query}`, { authenticated: false, signal: controller.signal })
+      .request(`/pets?${query}`, {
+        authenticated: false,
+        signal: controller.signal,
+      })
       .then((result) => {
-        setResponse({ key: requestKey, pets: result.data, total: result.meta.total, error: "" });
+        setResponse({
+          key: requestKey,
+          pets: result.data,
+          total: result.meta.total,
+          error: "",
+        });
       })
       .catch((error) => {
         if (error.name === "AbortError") return;
-        setResponse({ key: requestKey, pets: [], total: 0, error: error.message });
+        setResponse({
+          key: requestKey,
+          pets: [],
+          total: 0,
+          error: error.message,
+        });
       });
 
     // Cancels a request that is still loading when the filters change or the page closes.
@@ -81,7 +101,9 @@ function PetListPage() {
         {/* Phones: shelters button under the heading. Bigger screens: on the right. */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-navy sm:text-4xl dark:text-white">Find your new friend</h1>
+            <h1 className="text-3xl font-bold text-navy sm:text-4xl dark:text-white">
+              Find your new friend
+            </h1>
             <p className="mt-2 text-navy/70 dark:text-gray-400">
               Browse pets waiting for a home across Lebanon.
             </p>
@@ -105,13 +127,22 @@ function PetListPage() {
           {activeCount > 0 && ` (${activeCount})`}
         </button>
 
-        <section id="pet-filters" aria-label="Filters" className={`mt-4 sm:mt-6 ${showFilters ? "block" : "hidden sm:block"}`}>
+        <section
+          id="pet-filters"
+          aria-label="Filters"
+          className={`mt-4 sm:mt-6 ${showFilters ? "block" : "hidden sm:block"}`}
+        >
           <FilterBar filters={filters} onChange={handleChange} />
         </section>
 
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-          <p aria-live="polite" className="font-medium text-navy dark:text-gray-200">
-            {loading ? "Loading pets…" : `${response.total} ${response.total === 1 ? "pet" : "pets"} found`}
+          <p
+            aria-live="polite"
+            className="font-medium text-navy dark:text-gray-200"
+          >
+            {loading
+              ? "Loading pets…"
+              : `${response.total} ${response.total === 1 ? "pet" : "pets"} found`}
           </p>
           {activeCount > 0 && (
             <button
@@ -127,9 +158,16 @@ function PetListPage() {
         {loading ? (
           <p className="mt-4 text-navy/70 dark:text-gray-400">Loading pets…</p>
         ) : response.error ? (
-          <div role="alert" className="mt-4 rounded-2xl bg-peach p-8 text-center dark:bg-gray-800">
-            <h2 className="text-xl font-semibold text-navy dark:text-white">We couldn't load the pets</h2>
-            <p className="mt-2 text-navy/70 dark:text-gray-400">{response.error}</p>
+          <div
+            role="alert"
+            className="mt-4 rounded-2xl bg-peach p-8 text-center dark:bg-gray-800"
+          >
+            <h2 className="text-xl font-semibold text-navy dark:text-white">
+              We couldn't load the pets
+            </h2>
+            <p className="mt-2 text-navy/70 dark:text-gray-400">
+              {response.error}
+            </p>
             <button
               type="button"
               onClick={() => setRetryCount((count) => count + 1)}
@@ -146,8 +184,12 @@ function PetListPage() {
           </div>
         ) : (
           <div className="mt-4 rounded-2xl bg-peach p-8 text-center dark:bg-gray-800">
-            <h2 className="text-xl font-semibold text-navy dark:text-white">No pets match your filters</h2>
-            <p className="mt-2 text-navy/70 dark:text-gray-400">Try removing a filter or searching for something else.</p>
+            <h2 className="text-xl font-semibold text-navy dark:text-white">
+              No pets match your filters
+            </h2>
+            <p className="mt-2 text-navy/70 dark:text-gray-400">
+              Try removing a filter or searching for something else.
+            </p>
             <button
               type="button"
               onClick={clearFilters}
@@ -159,9 +201,16 @@ function PetListPage() {
         )}
 
         {!loading && !response.error && response.total > PAGE_SIZE && (
-          <nav aria-label="Pages" className="mt-8 flex items-center justify-center gap-4">
+          <nav
+            aria-label="Pages"
+            className="mt-8 flex items-center justify-center gap-4"
+          >
             {page > 1 && (
-              <button type="button" onClick={() => goToPage(page - 1)} className={pageButtonClass}>
+              <button
+                type="button"
+                onClick={() => goToPage(page - 1)}
+                className={pageButtonClass}
+              >
                 Previous
               </button>
             )}
@@ -169,7 +218,11 @@ function PetListPage() {
               Page {page} of {Math.ceil(response.total / PAGE_SIZE)}
             </span>
             {page * PAGE_SIZE < response.total && (
-              <button type="button" onClick={() => goToPage(page + 1)} className={pageButtonClass}>
+              <button
+                type="button"
+                onClick={() => goToPage(page + 1)}
+                className={pageButtonClass}
+              >
                 Next
               </button>
             )}

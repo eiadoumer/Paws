@@ -2,14 +2,31 @@ import { Link } from "react-router";
 import PawIcon from "./PawIcon.jsx";
 
 // Summary card for one pet. The parent looks up the labels and passes them in as props.
-function FeaturedPetCard({ id, name, speciesLabel, age, regionLabel, description, imageUrl, imageAlt }) {
+function FeaturedPetCard({
+  id,
+  name,
+  speciesLabel,
+  age,
+  regionLabel,
+  description,
+  imageUrl,
+  imageAlt,
+}) {
   return (
     <article className="flex flex-col overflow-hidden rounded-2xl border border-navy/10 bg-cream shadow-sm">
       {imageUrl ? (
-        <img src={imageUrl} alt={imageAlt} className="h-44 w-full bg-peach object-cover" />
+        <img
+          src={imageUrl}
+          alt={imageAlt}
+          className="h-44 w-full bg-peach object-cover"
+        />
       ) : (
         // Listings may have no photo yet.
-        <div className="flex h-44 items-center justify-center bg-peach" role="img" aria-label={imageAlt}>
+        <div
+          className="flex h-44 items-center justify-center bg-peach"
+          role="img"
+          aria-label={imageAlt}
+        >
           <PawIcon className="size-14 text-coral" />
         </div>
       )}

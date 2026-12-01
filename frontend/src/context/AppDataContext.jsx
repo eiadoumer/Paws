@@ -8,7 +8,11 @@ const AppDataContext = createContext(null);
 export function AppDataProvider({ children }) {
   const [data, setData] = useState(createMockData);
 
-  return <AppDataContext.Provider value={{ data, setData }}>{children}</AppDataContext.Provider>;
+  return (
+    <AppDataContext.Provider value={{ data, setData }}>
+      {children}
+    </AppDataContext.Provider>
+  );
 }
 
 // Use inside any page: const { data, setData } = useAppData();

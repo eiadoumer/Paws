@@ -8,8 +8,14 @@ import { useFeaturedPets } from "../hooks/useFeaturedPets.js";
 
 const steps = [
   { title: "Browse", text: "Look through pets from shelters across Lebanon." },
-  { title: "Meet", text: "Read each pet's story and find the right match for your home." },
-  { title: "Adopt", text: "Send a request and the shelter will guide you from there." },
+  {
+    title: "Meet",
+    text: "Read each pet's story and find the right match for your home.",
+  },
+  {
+    title: "Adopt",
+    text: "Send a request and the shelter will guide you from there.",
+  },
 ];
 
 // Turns a stored value like "mount-lebanon" into its display label.
@@ -20,7 +26,11 @@ function labelFor(options, value) {
 // Placeholder cards shown while the featured pets load.
 function LoadingCards() {
   return Array.from({ length: 3 }, (_, index) => (
-    <div key={index} aria-hidden="true" className="animate-pulse overflow-hidden rounded-2xl border border-navy/10 bg-cream">
+    <div
+      key={index}
+      aria-hidden="true"
+      className="animate-pulse overflow-hidden rounded-2xl border border-navy/10 bg-cream"
+    >
       <div className="h-44 bg-peach" />
       <div className="space-y-3 p-5">
         <div className="h-5 w-1/2 rounded bg-navy/10" />
@@ -46,7 +56,8 @@ function HomePage() {
             Your new best friend is waiting for you
           </h1>
           <p className="mt-4 max-w-xl text-lg text-navy/80">
-            Find dogs, cats, rabbits, birds and more looking for a loving home across Lebanon.
+            Find dogs, cats, rabbits, birds and more looking for a loving home
+            across Lebanon.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <Link
@@ -72,10 +83,16 @@ function HomePage() {
       </section>
 
       <section className="mx-auto max-w-5xl px-4 py-12">
-        <h2 className="text-2xl font-bold sm:text-3xl">Who are you looking for?</h2>
+        <h2 className="text-2xl font-bold sm:text-3xl">
+          Who are you looking for?
+        </h2>
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {SPECIES.map((species) => (
-            <SpeciesLink key={species.value} value={species.value} label={species.label} />
+            <SpeciesLink
+              key={species.value}
+              value={species.value}
+              label={species.label}
+            />
           ))}
         </div>
       </section>
@@ -91,7 +108,10 @@ function HomePage() {
           </Link>
         </div>
         {featured.status === "error" ? (
-          <div role="alert" className="mt-6 rounded-2xl border border-navy/15 bg-peach p-6">
+          <div
+            role="alert"
+            className="mt-6 rounded-2xl border border-navy/15 bg-peach p-6"
+          >
             <p className="font-semibold">We couldn't load the featured pets.</p>
             <p className="mt-1 text-navy/80">{featured.error}</p>
             <button
@@ -104,10 +124,20 @@ function HomePage() {
           </div>
         ) : featured.status === "ready" && featured.pets.length === 0 ? (
           <p className="mt-6 rounded-2xl border border-navy/10 bg-cream p-6 text-navy/80">
-            No featured pets right now. <Link to="/pets" className="font-semibold underline underline-offset-4 hover:text-coral">Browse all pets</Link> instead.
+            No featured pets right now.{" "}
+            <Link
+              to="/pets"
+              className="font-semibold underline underline-offset-4 hover:text-coral"
+            >
+              Browse all pets
+            </Link>{" "}
+            instead.
           </p>
         ) : (
-          <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-busy={featured.status === "loading"}>
+          <div
+            className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
+            aria-busy={featured.status === "loading"}
+          >
             {featured.status === "loading" ? (
               <LoadingCards />
             ) : (
@@ -121,7 +151,10 @@ function HomePage() {
                   regionLabel={labelFor(REGIONS, pet.region)}
                   description={pet.description}
                   imageUrl={pet.imageUrl}
-                  imageAlt={pet.imageAlt || `${pet.name}, a ${labelFor(SPECIES, pet.species).toLowerCase()}`}
+                  imageAlt={
+                    pet.imageAlt ||
+                    `${pet.name}, a ${labelFor(SPECIES, pet.species).toLowerCase()}`
+                  }
                 />
               ))
             )}

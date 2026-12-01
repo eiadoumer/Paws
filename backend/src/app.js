@@ -8,7 +8,12 @@ import { createPetReadRouter } from "./pets/readRoutes.js";
 import { ApiError, errorHandler } from "./shared/errors.js";
 
 // Builds the whole API. The database connection and secrets are passed in, so tests can use their own.
-export function createApp({ connection, jwtSecret, jwtExpiresIn, clientOrigins = ["http://localhost:5173"] }) {
+export function createApp({
+  connection,
+  jwtSecret,
+  jwtExpiresIn,
+  clientOrigins = ["http://localhost:5173"],
+}) {
   const app = express();
   const auth = createAuthModule({ connection, jwtSecret, jwtExpiresIn });
   const Pet = createPetModel(connection);
@@ -26,7 +31,9 @@ export function createApp({ connection, jwtSecret, jwtExpiresIn, clientOrigins =
   app.use("/api/pets", createPetReadRouter({ Pet }));
 
   // The 404 and error handlers must stay after every route.
-  app.use((req, res, next) => next(new ApiError(404, "This API route does not exist.")));
+  app.use((req, res, next) =>
+    next(new ApiError(404, "This API route does not exist.")),
+  );
   app.use(errorHandler);
 
   return { app, auth };

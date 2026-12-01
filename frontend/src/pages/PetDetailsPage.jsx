@@ -26,7 +26,9 @@ function PetDetailsPage() {
     return (
       <main className="flex min-h-screen items-center justify-center bg-gray-50 p-6 dark:bg-gray-950">
         <div className="max-w-md rounded-2xl bg-white p-8 text-center shadow-sm ring-1 ring-gray-200 dark:bg-gray-800 dark:ring-gray-700">
-          <h1 className="mb-2 text-2xl font-bold text-gray-900 dark:text-white">Pet not found</h1>
+          <h1 className="mb-2 text-2xl font-bold text-gray-900 dark:text-white">
+            Pet not found
+          </h1>
           <p className="mb-6 text-gray-600 dark:text-gray-400">
             Please choose a pet from the list to see their details.
           </p>
@@ -71,9 +73,16 @@ function PetDetailsPage() {
           {/* Photo: shorter (4:3) on phones so the info is visible sooner, square on bigger screens */}
           <div className="aspect-[4/3] overflow-hidden rounded-2xl bg-primary-500/15 md:aspect-square">
             {pet.imageUrl ? (
-              <img src={pet.imageUrl} alt={pet.imageAlt || pet.name} className="h-full w-full object-cover" />
+              <img
+                src={pet.imageUrl}
+                alt={pet.imageAlt || pet.name}
+                className="h-full w-full object-cover"
+              />
             ) : (
-              <div className="flex h-full w-full items-center justify-center text-7xl" aria-hidden="true">
+              <div
+                className="flex h-full w-full items-center justify-center text-7xl"
+                aria-hidden="true"
+              >
                 🐾
               </div>
             )}
@@ -101,11 +110,16 @@ function PetDetailsPage() {
             {facts.length > 0 && (
               <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-2 lg:grid-cols-3">
                 {facts.map((fact) => (
-                  <div key={fact.label} className="rounded-xl bg-gray-100 p-3 dark:bg-gray-700/60">
+                  <div
+                    key={fact.label}
+                    className="rounded-xl bg-gray-100 p-3 dark:bg-gray-700/60"
+                  >
                     <dt className="text-xs font-semibold uppercase tracking-wide text-primary-700 dark:text-primary-500">
                       {fact.label}
                     </dt>
-                    <dd className="font-medium capitalize text-gray-900 dark:text-gray-100">{fact.value}</dd>
+                    <dd className="font-medium capitalize text-gray-900 dark:text-gray-100">
+                      {fact.value}
+                    </dd>
                   </div>
                 ))}
               </dl>
@@ -113,8 +127,12 @@ function PetDetailsPage() {
 
             {pet.description && (
               <div className="mt-6">
-                <h2 className="mb-2 text-xl font-semibold text-gray-900 dark:text-white">About {pet.name}</h2>
-                <p className="leading-relaxed text-gray-700 dark:text-gray-300">{pet.description}</p>
+                <h2 className="mb-2 text-xl font-semibold text-gray-900 dark:text-white">
+                  About {pet.name}
+                </h2>
+                <p className="leading-relaxed text-gray-700 dark:text-gray-300">
+                  {pet.description}
+                </p>
               </div>
             )}
 

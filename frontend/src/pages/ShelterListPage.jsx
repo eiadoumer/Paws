@@ -2,7 +2,11 @@ import { Link } from "react-router";
 import PawIcon from "../components/PawIcon.jsx";
 import { useAppData } from "../context/AppDataContext.jsx";
 import { REGIONS } from "../data/constants.js";
-import { formatHours12h, getOpeningHours, splitHours } from "../data/selectors.js";
+import {
+  formatHours12h,
+  getOpeningHours,
+  splitHours,
+} from "../data/selectors.js";
 
 /*
   Lists every shelter (/shelters) with its contact details and opening hours.
@@ -23,7 +27,8 @@ function getCity(shelter) {
 }
 
 // Shared look for the small uppercase labels.
-const LABEL = "text-xs font-semibold uppercase tracking-wide text-navy/80 dark:text-coral";
+const LABEL =
+  "text-xs font-semibold uppercase tracking-wide text-navy/80 dark:text-coral";
 
 // Shared look for the phone and email links.
 const CONTACT_LINK =
@@ -36,7 +41,9 @@ function ShelterListPage() {
   return (
     <main className="min-h-screen bg-cream px-4 py-8 sm:px-8 dark:bg-gray-950">
       <div className="mx-auto max-w-5xl">
-        <h1 className="text-3xl font-bold text-navy sm:text-4xl dark:text-white">Our shelters</h1>
+        <h1 className="text-3xl font-bold text-navy sm:text-4xl dark:text-white">
+          Our shelters
+        </h1>
         <p className="mt-2 text-navy/70 dark:text-gray-400">
           Visit or contact the shelters caring for pets across Lebanon.
         </p>
@@ -62,9 +69,13 @@ function ShelterListPage() {
                 )}
 
                 <div className="flex flex-1 flex-col p-5 sm:p-6">
-                  <h2 className="break-words text-2xl font-bold text-navy dark:text-white">{shelter.name}</h2>
+                  <h2 className="break-words text-2xl font-bold text-navy dark:text-white">
+                    {shelter.name}
+                  </h2>
                   {getCity(shelter) && (
-                    <p className="mt-1 text-sm font-medium text-navy/70 dark:text-gray-400">{getCity(shelter)}</p>
+                    <p className="mt-1 text-sm font-medium text-navy/70 dark:text-gray-400">
+                      {getCity(shelter)}
+                    </p>
                   )}
                   <div className="mt-3 h-1 w-12 rounded-full bg-coral" />
 
@@ -72,7 +83,9 @@ function ShelterListPage() {
                     {shelter.address && (
                       <div>
                         <dt className={LABEL}>Address</dt>
-                        <dd className="text-navy dark:text-gray-100">{shelter.address}</dd>
+                        <dd className="text-navy dark:text-gray-100">
+                          {shelter.address}
+                        </dd>
                       </div>
                     )}
                     {shelter.phone && (
@@ -80,7 +93,10 @@ function ShelterListPage() {
                         <dt className={LABEL}>Phone</dt>
                         <dd>
                           {/* Spaces are removed so phones can dial the number */}
-                          <a href={`tel:${shelter.phone.replace(/\s/g, "")}`} className={CONTACT_LINK}>
+                          <a
+                            href={`tel:${shelter.phone.replace(/\s/g, "")}`}
+                            className={CONTACT_LINK}
+                          >
                             {shelter.phone}
                           </a>
                         </dd>
@@ -90,7 +106,10 @@ function ShelterListPage() {
                       <div>
                         <dt className={LABEL}>Email</dt>
                         <dd>
-                          <a href={`mailto:${shelter.email}`} className={CONTACT_LINK}>
+                          <a
+                            href={`mailto:${shelter.email}`}
+                            className={CONTACT_LINK}
+                          >
                             {shelter.email}
                           </a>
                         </dd>
@@ -103,8 +122,13 @@ function ShelterListPage() {
                     {getOpeningHours(shelter).map((line) => {
                       const [days, time] = splitHours(line);
                       return (
-                        <div key={line} className="flex justify-between gap-4 py-2">
-                          <dt className="text-navy/80 dark:text-gray-300">{days}</dt>
+                        <div
+                          key={line}
+                          className="flex justify-between gap-4 py-2"
+                        >
+                          <dt className="text-navy/80 dark:text-gray-300">
+                            {days}
+                          </dt>
                           <dd className="text-right font-medium text-navy dark:text-gray-100">
                             {formatHours12h(time)}
                           </dd>
@@ -128,8 +152,12 @@ function ShelterListPage() {
           </ul>
         ) : (
           <div className="mt-6 rounded-2xl bg-peach p-8 text-center dark:bg-gray-800">
-            <h2 className="text-xl font-semibold text-navy dark:text-white">No shelters listed yet</h2>
-            <p className="mt-2 text-navy/70 dark:text-gray-400">Please check back soon.</p>
+            <h2 className="text-xl font-semibold text-navy dark:text-white">
+              No shelters listed yet
+            </h2>
+            <p className="mt-2 text-navy/70 dark:text-gray-400">
+              Please check back soon.
+            </p>
           </div>
         )}
       </div>

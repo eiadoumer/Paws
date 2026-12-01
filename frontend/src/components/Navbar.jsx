@@ -49,27 +49,61 @@ function Navbar() {
 
           {/* Links: inline from the md breakpoint up */}
           <ul className="hidden items-center gap-1 md:flex">
-            <li><NavLink to="/" end className={navLinkClass}>Home</NavLink></li>
-            <li><NavLink to="/pets" className={navLinkClass}>Browse pets</NavLink></li>
-            <li><NavLink to="/shelters" className={navLinkClass}>Shelters</NavLink></li>
-            {user && <li><NavLink to="/dashboard" className={navLinkClass}>Dashboard</NavLink></li>}
+            <li>
+              <NavLink to="/" end className={navLinkClass}>
+                Home
+              </NavLink>
+            </li>
+            <li>
+              <NavLink to="/pets" className={navLinkClass}>
+                Browse pets
+              </NavLink>
+            </li>
+            <li>
+              <NavLink to="/shelters" className={navLinkClass}>
+                Shelters
+              </NavLink>
+            </li>
+            {user && (
+              <li>
+                <NavLink to="/dashboard" className={navLinkClass}>
+                  Dashboard
+                </NavLink>
+              </li>
+            )}
           </ul>
 
           <div className="flex items-center gap-2">
             <ThemeToggle />
 
-            <div className="hidden items-center gap-2 md:flex" aria-busy={checkingLogin}>
+            <div
+              className="hidden items-center gap-2 md:flex"
+              aria-busy={checkingLogin}
+            >
               {checkingLogin ? null : user ? (
                 <>
-                  <span className="max-w-40 truncate px-1 text-sm font-medium text-navy/80" title={`${user.name} (${user.email})`}>
+                  <span
+                    className="max-w-40 truncate px-1 text-sm font-medium text-navy/80"
+                    title={`${user.name} (${user.email})`}
+                  >
                     Hi, {firstName}
                   </span>
-                  <button type="button" onClick={logOut} className={outlineClass}>Log out</button>
+                  <button
+                    type="button"
+                    onClick={logOut}
+                    className={outlineClass}
+                  >
+                    Log out
+                  </button>
                 </>
               ) : (
                 <>
-                  <Link to="/login" className={outlineClass}>Log in</Link>
-                  <Link to="/register" className={buttonClass}>Register</Link>
+                  <Link to="/login" className={outlineClass}>
+                    Log in
+                  </Link>
+                  <Link to="/register" className={buttonClass}>
+                    Register
+                  </Link>
                 </>
               )}
             </div>
@@ -83,31 +117,83 @@ function Navbar() {
               aria-label={menuOpen ? "Close menu" : "Open menu"}
               className="grid size-10 place-items-center rounded-full border border-navy/15 text-navy focus:outline-none focus:ring-2 focus:ring-coral md:hidden"
             >
-              <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                {menuOpen ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
+              <svg
+                viewBox="0 0 24 24"
+                className="size-5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                {menuOpen ? (
+                  <path d="M6 6l12 12M18 6L6 18" />
+                ) : (
+                  <path d="M4 7h16M4 12h16M4 17h16" />
+                )}
               </svg>
             </button>
           </div>
         </div>
 
         {menuOpen && (
-          <div id="mobile-menu" className="space-y-1 border-t border-navy/10 py-3 md:hidden">
-            <NavLink to="/" end onClick={closeMenu} className={navLinkClass}>Home</NavLink>
-            <NavLink to="/pets" onClick={closeMenu} className={navLinkClass}>Browse pets</NavLink>
-            <NavLink to="/shelters" onClick={closeMenu} className={navLinkClass}>Shelters</NavLink>
-            {user && <NavLink to="/dashboard" onClick={closeMenu} className={navLinkClass}>Dashboard</NavLink>}
+          <div
+            id="mobile-menu"
+            className="space-y-1 border-t border-navy/10 py-3 md:hidden"
+          >
+            <NavLink to="/" end onClick={closeMenu} className={navLinkClass}>
+              Home
+            </NavLink>
+            <NavLink to="/pets" onClick={closeMenu} className={navLinkClass}>
+              Browse pets
+            </NavLink>
+            <NavLink
+              to="/shelters"
+              onClick={closeMenu}
+              className={navLinkClass}
+            >
+              Shelters
+            </NavLink>
+            {user && (
+              <NavLink
+                to="/dashboard"
+                onClick={closeMenu}
+                className={navLinkClass}
+              >
+                Dashboard
+              </NavLink>
+            )}
             {user && (
               <p className="px-3 pt-2 text-sm text-navy/70">
-                Signed in as <span className="font-semibold text-navy">{user.name}</span>
+                Signed in as{" "}
+                <span className="font-semibold text-navy">{user.name}</span>
               </p>
             )}
             <div className="flex gap-2 pt-2">
               {checkingLogin ? null : user ? (
-                <button type="button" onClick={logOut} className={`flex-1 ${outlineClass}`}>Log out</button>
+                <button
+                  type="button"
+                  onClick={logOut}
+                  className={`flex-1 ${outlineClass}`}
+                >
+                  Log out
+                </button>
               ) : (
                 <>
-                  <Link to="/login" onClick={closeMenu} className={`flex-1 ${outlineClass}`}>Log in</Link>
-                  <Link to="/register" onClick={closeMenu} className={`flex-1 ${buttonClass}`}>Register</Link>
+                  <Link
+                    to="/login"
+                    onClick={closeMenu}
+                    className={`flex-1 ${outlineClass}`}
+                  >
+                    Log in
+                  </Link>
+                  <Link
+                    to="/register"
+                    onClick={closeMenu}
+                    className={`flex-1 ${buttonClass}`}
+                  >
+                    Register
+                  </Link>
                 </>
               )}
             </div>

@@ -23,7 +23,8 @@ function validate(values) {
   const errors = {};
 
   if (!values.email.trim()) errors.email = "Enter your email";
-  else if (!/^\S+@\S+\.\S+$/.test(values.email.trim())) errors.email = "Enter a valid email, like name@example.com";
+  else if (!/^\S+@\S+\.\S+$/.test(values.email.trim()))
+    errors.email = "Enter a valid email, like name@example.com";
 
   if (!values.password) errors.password = "Enter your password";
 
@@ -71,12 +72,17 @@ function LoginPage() {
 
     setSubmitting(true);
     try {
-      const user = await auth.login(credentials.email.trim(), credentials.password);
+      const user = await auth.login(
+        credentials.email.trim(),
+        credentials.password,
+      );
 
       if (requestedRole && user.role !== requestedRole) {
         auth.logout();
         const accountType = user.role === "shelter" ? "Shelter" : "Adopter";
-        setLoginError(`This account uses the ${accountType} login. Choose Log in as ${accountType}.`);
+        setLoginError(
+          `This account uses the ${accountType} login. Choose Log in as ${accountType}.`,
+        );
         return;
       }
 
@@ -96,9 +102,12 @@ function LoginPage() {
       <main className="min-h-screen bg-peach px-4 py-8 sm:flex sm:items-center sm:justify-center sm:py-12">
         <div className="mx-auto w-full max-w-md rounded-2xl bg-cream p-5 shadow-sm sm:p-8">
           <PawIcon className="size-8 text-coral" />
-          <h1 className="mt-2 text-2xl font-bold tracking-tight text-navy sm:text-3xl">You're logged in</h1>
+          <h1 className="mt-2 text-2xl font-bold tracking-tight text-navy sm:text-3xl">
+            You're logged in
+          </h1>
           <p className="mt-1 text-sm text-navy/80">
-            Signed in as <span className="font-semibold">{auth.user.name}</span> ({auth.user.email}).
+            Signed in as <span className="font-semibold">{auth.user.name}</span>{" "}
+            ({auth.user.email}).
           </p>
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
             <Link
@@ -124,24 +133,41 @@ function LoginPage() {
     <main className="min-h-screen bg-peach px-4 py-8 sm:flex sm:items-center sm:justify-center sm:py-12">
       <div className="mx-auto w-full max-w-md rounded-2xl bg-cream p-5 shadow-sm sm:p-8">
         <PawIcon className="size-8 text-coral" />
-        <h1 className="mt-2 text-2xl font-bold tracking-tight text-navy sm:text-3xl">Welcome back</h1>
-        <p className="mt-1 text-sm text-navy/80">Log in to continue your adoption journey.</p>
+        <h1 className="mt-2 text-2xl font-bold tracking-tight text-navy sm:text-3xl">
+          Welcome back
+        </h1>
+        <p className="mt-1 text-sm text-navy/80">
+          Log in to continue your adoption journey.
+        </p>
 
         {auth.notice && !loginError && (
-          <p role="status" className="mt-5 rounded-lg border border-navy/15 bg-peach px-3 py-2.5 text-sm text-navy">
+          <p
+            role="status"
+            className="mt-5 rounded-lg border border-navy/15 bg-peach px-3 py-2.5 text-sm text-navy"
+          >
             {auth.notice}
           </p>
         )}
 
         {loginError && (
-          <p role="alert" className="mt-5 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700">
+          <p
+            role="alert"
+            className="mt-5 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700"
+          >
             {loginError}
           </p>
         )}
 
-        <form id="paws-login-form" onSubmit={handleSubmit} noValidate className="mt-6 space-y-5">
+        <form
+          id="paws-login-form"
+          onSubmit={handleSubmit}
+          noValidate
+          className="mt-6 space-y-5"
+        >
           <div>
-            <label htmlFor="email" className={labelClass}>Email</label>
+            <label htmlFor="email" className={labelClass}>
+              Email
+            </label>
             <input
               type="email"
               name="email"
@@ -155,11 +181,17 @@ function LoginPage() {
               aria-describedby="email-error"
               className={inputClass}
             />
-            {errors.email && <p id="email-error" className={errorClass}>{errors.email}</p>}
+            {errors.email && (
+              <p id="email-error" className={errorClass}>
+                {errors.email}
+              </p>
+            )}
           </div>
 
           <div>
-            <label htmlFor="password" className={labelClass}>Password</label>
+            <label htmlFor="password" className={labelClass}>
+              Password
+            </label>
             <div className="flex gap-2">
               <input
                 type={showPassword ? "text" : "password"}
@@ -183,7 +215,11 @@ function LoginPage() {
                 {showPassword ? "Hide" : "Show"}
               </button>
             </div>
-            {errors.password && <p id="password-error" className={errorClass}>{errors.password}</p>}
+            {errors.password && (
+              <p id="password-error" className={errorClass}>
+                {errors.password}
+              </p>
+            )}
           </div>
 
           <button
@@ -211,8 +247,12 @@ function LoginPage() {
                 disabled={submitting}
                 className="rounded-lg border border-navy/20 px-4 py-3 text-left hover:border-coral hover:bg-peach focus:outline-none focus:ring-2 focus:ring-coral disabled:cursor-wait disabled:opacity-70"
               >
-                <span className="block font-semibold text-navy">Log in as {account.label}</span>
-                <span className="block text-sm text-navy/70">{account.hint}</span>
+                <span className="block font-semibold text-navy">
+                  Log in as {account.label}
+                </span>
+                <span className="block text-sm text-navy/70">
+                  {account.hint}
+                </span>
               </button>
             ))}
           </div>

@@ -4,7 +4,12 @@ import { createPortal } from "react-dom";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useAppData } from "../context/AppDataContext.jsx";
 import { REGIONS, SIZES, SPECIES } from "../data/constants.js";
-import { getIncomingRequests, getPetAgeLabel, getPetsByOwner, getRequestsByAdopter } from "../data/selectors.js";
+import {
+  getIncomingRequests,
+  getPetAgeLabel,
+  getPetsByOwner,
+  getRequestsByAdopter,
+} from "../data/selectors.js";
 
 const labelRegion = (region) =>
   REGIONS.find((option) => option.value === region)?.label || region;
@@ -20,16 +25,29 @@ export default function DashboardPage() {
   const { currentUser } = useAdoption();
   return (
     <PawsPage>
-    <WorkspaceLayout headerAction={currentUser && <Link to="/pets/new" className="paws-primary"><Icon name="plus" size={17} />List a pet</Link>}>
-      <div className="paws-page-actions">
-        <p className="paws-dashboard-greeting">{currentUser ? `Hi, ${currentUser.name?.trim() || "friend"}!` : "Welcome to Paws"}</p>
-      </div>
-      {currentUser ? (
-        <DashboardContent key={currentUser.id} />
-      ) : (
-        <SignedOutState />
-      )}
-    </WorkspaceLayout>
+      <WorkspaceLayout
+        headerAction={
+          currentUser && (
+            <Link to="/pets/new" className="paws-primary">
+              <Icon name="plus" size={17} />
+              List a pet
+            </Link>
+          )
+        }
+      >
+        <div className="paws-page-actions">
+          <p className="paws-dashboard-greeting">
+            {currentUser
+              ? `Hi, ${currentUser.name?.trim() || "friend"}!`
+              : "Welcome to Paws"}
+          </p>
+        </div>
+        {currentUser ? (
+          <DashboardContent key={currentUser.id} />
+        ) : (
+          <SignedOutState />
+        )}
+      </WorkspaceLayout>
     </PawsPage>
   );
 }
@@ -104,35 +122,39 @@ function DashboardContent() {
         dialog.kind === "approve" ? "approved" : "rejected",
       );
       setNotice({
-        message: dialog.kind === "approve"
-          ? `${dialog.pet.name} has found a home. Adoption confirmed!`
-          : `The request for ${dialog.pet.name} was declined.`,
+        message:
+          dialog.kind === "approve"
+            ? `${dialog.pet.name} has found a home. Adoption confirmed!`
+            : `The request for ${dialog.pet.name} was declined.`,
       });
     }
     setDialog(null);
   }
   return (
     <div>
-      {notice && createPortal(
-        <div
-          role="status"
-          aria-live="polite"
-          aria-atomic="true"
-          className="paws-toast"
-        >
-          <span className="paws-toast-icon" aria-hidden="true"><Icon name="check" size={18} /></span>
-          <span className="paws-toast-message">{notice.message}</span>
-          <button
-            type="button"
-            onClick={() => setNotice(null)}
-            aria-label="Dismiss notification"
-            className="paws-toast-close"
+      {notice &&
+        createPortal(
+          <div
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+            className="paws-toast"
           >
-            <Icon name="close" size={16} />
-          </button>
-        </div>,
-        document.querySelector("[data-paws-workspace]") || document.body,
-      )}
+            <span className="paws-toast-icon" aria-hidden="true">
+              <Icon name="check" size={18} />
+            </span>
+            <span className="paws-toast-message">{notice.message}</span>
+            <button
+              type="button"
+              onClick={() => setNotice(null)}
+              aria-label="Dismiss notification"
+              className="paws-toast-close"
+            >
+              <Icon name="close" size={16} />
+            </button>
+          </div>,
+          document.querySelector("[data-paws-workspace]") || document.body,
+        )}
       <h2 className="paws-title text-3xl">Every connection counts.</h2>
       <div
         className="paws-dashboard-tabs mt-7 flex gap-5 overflow-x-auto overflow-y-hidden border-b border-[#ebe3de] sm:gap-8 dark:border-white/10"
@@ -516,14 +538,37 @@ export function PetImage({ pet, className = "" }) {
   const [failed, setFailed] = useState(false);
   const src = pet.imageUrl || getDefaultPetImage(pet.species);
   useEffect(() => setFailed(false), [src]);
-  if (!src || failed) return (
-    <svg viewBox="0 0 400 300" role="img" aria-label={`Portrait of ${pet.name || "an unknown animal"}`} className={className}>
-      <rect width="400" height="300" fill="#ffe8dc" />
-      <circle cx="200" cy="140" r="95" fill="#fff7f0" />
-      <text x="200" y="184" textAnchor="middle" fontFamily="Georgia, serif" fontSize="130" fill="#29344f">?</text>
-    </svg>
+  if (!src || failed)
+    return (
+      <svg
+        viewBox="0 0 400 300"
+        role="img"
+        aria-label={`Portrait of ${pet.name || "an unknown animal"}`}
+        className={className}
+      >
+        <rect width="400" height="300" fill="#ffe8dc" />
+        <circle cx="200" cy="140" r="95" fill="#fff7f0" />
+        <text
+          x="200"
+          y="184"
+          textAnchor="middle"
+          fontFamily="Georgia, serif"
+          fontSize="130"
+          fill="#29344f"
+        >
+          ?
+        </text>
+      </svg>
+    );
+  return (
+    <img
+      src={src}
+      alt={pet.imageAlt || `Portrait of ${pet.name || "a pet"}`}
+      className={className}
+      onError={() => setFailed(true)}
+      loading="lazy"
+    />
   );
-  return <img src={src} alt={pet.imageAlt || `Portrait of ${pet.name || "a pet"}`} className={className} onError={() => setFailed(true)} loading="lazy" />;
 }
 export function EmptyState({ title, description, action, to }) {
   return (
@@ -601,7 +646,11 @@ export function ConfirmDialog({
     </dialog>
   );
 }
-export function WorkspaceLayout({ children, showHeading = true, headerAction }) {
+export function WorkspaceLayout({
+  children,
+  showHeading = true,
+  headerAction,
+}) {
   const { currentUser } = useAdoption();
   return (
     <div className="mx-auto min-h-[calc(100vh-89px)] max-w-[1500px]">
@@ -634,13 +683,14 @@ export function SignedOutState() {
   );
 }
 
-
 export function useAdoption() {
   const context = useAppData();
   if (!context) throw new Error("Wrap the application in AppDataProvider.");
   const { data, setData } = context;
-  const currentUser = data.users.find((user) => user.id === data.currentUserId) || null;
-  const dispatch = (action) => setData((previous) => adoptionReducer(previous, action));
+  const currentUser =
+    data.users.find((user) => user.id === data.currentUserId) || null;
+  const dispatch = (action) =>
+    setData((previous) => adoptionReducer(previous, action));
   return {
     data,
     currentUser,
@@ -648,11 +698,23 @@ export function useAdoption() {
     setCurrentUser: (id) => dispatch({ type: "SET_USER", id }),
     savePet: (values, existingId) => {
       const id = existingId || `pet-${crypto.randomUUID()}`;
-      dispatch({ type: "SAVE_PET", id, values, edit: Boolean(existingId), now: new Date().toISOString() });
+      dispatch({
+        type: "SAVE_PET",
+        id,
+        values,
+        edit: Boolean(existingId),
+        now: new Date().toISOString(),
+      });
       return id;
     },
     deletePet: (id) => dispatch({ type: "DELETE_PET", id }),
-    reviewRequest: (id, status) => dispatch({ type: "REVIEW_REQUEST", id, status, now: new Date().toISOString() }),
+    reviewRequest: (id, status) =>
+      dispatch({
+        type: "REVIEW_REQUEST",
+        id,
+        status,
+        now: new Date().toISOString(),
+      }),
   };
 }
 
@@ -791,8 +853,7 @@ export function validatePhotoFile(file) {
 }
 export function isSafeImageUrl(value) {
   if (!value) return true;
-   
-   
+
   if (value.startsWith("data:")) {
     if (value.length > Math.ceil(MAX_PHOTO_BYTES / 3) * 4 + 128) return false;
     const match =
@@ -809,7 +870,12 @@ export function isSafeImageUrl(value) {
   }
 }
 export function getDefaultPetImage(species) {
-  const images = { dog: "Dog1.jpg", cat: "Cat1.jpg", rabbit: "Rabbit1.jpg", bird: "Bird1.jpg" };
+  const images = {
+    dog: "Dog1.jpg",
+    cat: "Cat1.jpg",
+    rabbit: "Rabbit1.jpg",
+    bird: "Bird1.jpg",
+  };
   return images[species] ? `/images/pets/${images[species]}` : "";
 }
 export function validatePetForm(values) {
@@ -862,5 +928,9 @@ export function PawsPage({ children }) {
   useLayoutEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
   }, [pathname]);
-  return <div className="paws-page" data-paws-workspace>{children}</div>;
+  return (
+    <div className="paws-page" data-paws-workspace>
+      {children}
+    </div>
+  );
 }

@@ -5,7 +5,8 @@ import { useAppData } from "../context/AppDataContext.jsx";
 
 // Shared Tailwind classes, written once so every field looks the same.
 // Mobile first: base classes are for phones, sm:/md: add tweaks for bigger screens.
-const labelClass = "mb-1.5 block text-sm font-medium text-gray-900 dark:text-gray-100";
+const labelClass =
+  "mb-1.5 block text-sm font-medium text-gray-900 dark:text-gray-100";
 const inputClass =
   "block w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-base text-gray-900 " +
   "placeholder:text-gray-400 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/40 " +
@@ -21,8 +22,13 @@ function validate(values, existingUsers) {
   if (!values.name.trim()) errors.name = "Enter your full name";
 
   if (!values.email.trim()) errors.email = "Enter your email";
-  else if (!/^\S+@\S+\.\S+$/.test(values.email)) errors.email = "Enter a valid email, like name@example.com";
-  else if (existingUsers.some((user) => user.email.toLowerCase() === values.email.trim().toLowerCase()))
+  else if (!/^\S+@\S+\.\S+$/.test(values.email))
+    errors.email = "Enter a valid email, like name@example.com";
+  else if (
+    existingUsers.some(
+      (user) => user.email.toLowerCase() === values.email.trim().toLowerCase(),
+    )
+  )
     errors.email = "This email is already registered";
 
   if (values.password.length < 8) errors.password = "Use at least 8 characters";
@@ -30,16 +36,20 @@ function validate(values, existingUsers) {
     errors.password = "Use at least one letter and one number";
 
   if (!values.confirmPassword) errors.confirmPassword = "Confirm your password";
-  else if (values.confirmPassword !== values.password) errors.confirmPassword = "Passwords don't match";
+  else if (values.confirmPassword !== values.password)
+    errors.confirmPassword = "Passwords don't match";
 
   if (!values.region) errors.region = "Select your region";
   if (!values.role) errors.role = "Select your role";
   if (!values.terms) errors.terms = "You need to accept the terms to continue";
 
   if (values.role === "shelter") {
-    if (!values.shelterName.trim()) errors.shelterName = "Enter your shelter name";
-    if (!values.shelterAddress.trim()) errors.shelterAddress = "Enter your shelter address";
-    if (!values.shelterPhone.trim()) errors.shelterPhone = "Enter your shelter phone number";
+    if (!values.shelterName.trim())
+      errors.shelterName = "Enter your shelter name";
+    if (!values.shelterAddress.trim())
+      errors.shelterAddress = "Enter your shelter address";
+    if (!values.shelterPhone.trim())
+      errors.shelterPhone = "Enter your shelter phone number";
   }
 
   return errors;
@@ -80,7 +90,8 @@ function RegisterPage() {
     setErrors(found);
     if (Object.keys(found).length > 0) return; // stop if there are errors
 
-    const shelterId = form.role === "shelter" ? `shelter-${crypto.randomUUID()}` : null;
+    const shelterId =
+      form.role === "shelter" ? `shelter-${crypto.randomUUID()}` : null;
     const newUser = {
       id: `user-${crypto.randomUUID()}`,
       name: form.name.trim(),
@@ -91,18 +102,20 @@ function RegisterPage() {
       shelterId,
       createdAt: new Date().toISOString(),
     };
-    const shelter = shelterId ? {
-      id: shelterId,
-      ownerId: newUser.id,
-      name: form.shelterName.trim(),
-      region: form.region,
-      address: form.shelterAddress.trim(),
-      phone: form.shelterPhone.trim(),
-      email: newUser.email,
-      description: form.shelterDescription.trim(),
-      openingHours: [],
-      createdAt: newUser.createdAt,
-    } : null;
+    const shelter = shelterId
+      ? {
+          id: shelterId,
+          ownerId: newUser.id,
+          name: form.shelterName.trim(),
+          region: form.region,
+          address: form.shelterAddress.trim(),
+          phone: form.shelterPhone.trim(),
+          email: newUser.email,
+          description: form.shelterDescription.trim(),
+          openingHours: [],
+          createdAt: newUser.createdAt,
+        }
+      : null;
     setData((previous) => ({
       ...previous,
       users: [...previous.users, newUser],
@@ -124,7 +137,9 @@ function RegisterPage() {
 
         <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-5">
           <div>
-            <label htmlFor="name" className={labelClass}>Full name</label>
+            <label htmlFor="name" className={labelClass}>
+              Full name
+            </label>
             <input
               type="text"
               name="name"
@@ -137,11 +152,17 @@ function RegisterPage() {
               aria-describedby="name-error"
               className={inputClass}
             />
-            {errors.name && <p id="name-error" className={errorClass}>{errors.name}</p>}
+            {errors.name && (
+              <p id="name-error" className={errorClass}>
+                {errors.name}
+              </p>
+            )}
           </div>
 
           <div>
-            <label htmlFor="email" className={labelClass}>Email</label>
+            <label htmlFor="email" className={labelClass}>
+              Email
+            </label>
             <input
               type="email"
               name="email"
@@ -155,13 +176,19 @@ function RegisterPage() {
               aria-describedby="email-error"
               className={inputClass}
             />
-            {errors.email && <p id="email-error" className={errorClass}>{errors.email}</p>}
+            {errors.email && (
+              <p id="email-error" className={errorClass}>
+                {errors.email}
+              </p>
+            )}
           </div>
 
           {/* Stacked on phones, side by side from the sm breakpoint up */}
           <div className="grid gap-5 sm:grid-cols-2">
             <div>
-              <label htmlFor="password" className={labelClass}>Password</label>
+              <label htmlFor="password" className={labelClass}>
+                Password
+              </label>
               <div className="flex gap-2">
                 <input
                   type={showPassword ? "text" : "password"}
@@ -185,11 +212,17 @@ function RegisterPage() {
                   {showPassword ? "Hide" : "Show"}
                 </button>
               </div>
-              {errors.password && <p id="password-error" className={errorClass}>{errors.password}</p>}
+              {errors.password && (
+                <p id="password-error" className={errorClass}>
+                  {errors.password}
+                </p>
+              )}
             </div>
 
             <div>
-              <label htmlFor="confirmPassword" className={labelClass}>Confirm password</label>
+              <label htmlFor="confirmPassword" className={labelClass}>
+                Confirm password
+              </label>
               <input
                 type={showPassword ? "text" : "password"}
                 name="confirmPassword"
@@ -203,14 +236,18 @@ function RegisterPage() {
                 className={inputClass}
               />
               {errors.confirmPassword && (
-                <p id="confirmPassword-error" className={errorClass}>{errors.confirmPassword}</p>
+                <p id="confirmPassword-error" className={errorClass}>
+                  {errors.confirmPassword}
+                </p>
               )}
             </div>
           </div>
 
           <div className="grid gap-5 sm:grid-cols-2">
             <div>
-              <label htmlFor="region" className={labelClass}>Region</label>
+              <label htmlFor="region" className={labelClass}>
+                Region
+              </label>
               <select
                 name="region"
                 id="region"
@@ -228,11 +265,17 @@ function RegisterPage() {
                   </option>
                 ))}
               </select>
-              {errors.region && <p id="region-error" className={errorClass}>{errors.region}</p>}
+              {errors.region && (
+                <p id="region-error" className={errorClass}>
+                  {errors.region}
+                </p>
+              )}
             </div>
 
             <div>
-              <label htmlFor="role" className={labelClass}>I am...</label>
+              <label htmlFor="role" className={labelClass}>
+                I am...
+              </label>
               <select
                 name="role"
                 id="role"
@@ -250,7 +293,11 @@ function RegisterPage() {
                   </option>
                 ))}
               </select>
-              {errors.role && <p id="role-error" className={errorClass}>{errors.role}</p>}
+              {errors.role && (
+                <p id="role-error" className={errorClass}>
+                  {errors.role}
+                </p>
+              )}
             </div>
           </div>
 
@@ -261,7 +308,9 @@ function RegisterPage() {
               </legend>
 
               <div>
-                <label htmlFor="shelterName" className={labelClass}>Shelter name</label>
+                <label htmlFor="shelterName" className={labelClass}>
+                  Shelter name
+                </label>
                 <input
                   type="text"
                   name="shelterName"
@@ -274,12 +323,18 @@ function RegisterPage() {
                   aria-describedby="shelterName-error"
                   className={inputClass}
                 />
-                {errors.shelterName && <p id="shelterName-error" className={errorClass}>{errors.shelterName}</p>}
+                {errors.shelterName && (
+                  <p id="shelterName-error" className={errorClass}>
+                    {errors.shelterName}
+                  </p>
+                )}
               </div>
 
               <div className="grid gap-5 sm:grid-cols-2">
                 <div>
-                  <label htmlFor="shelterAddress" className={labelClass}>Shelter address</label>
+                  <label htmlFor="shelterAddress" className={labelClass}>
+                    Shelter address
+                  </label>
                   <input
                     type="text"
                     name="shelterAddress"
@@ -293,12 +348,16 @@ function RegisterPage() {
                     className={inputClass}
                   />
                   {errors.shelterAddress && (
-                    <p id="shelterAddress-error" className={errorClass}>{errors.shelterAddress}</p>
+                    <p id="shelterAddress-error" className={errorClass}>
+                      {errors.shelterAddress}
+                    </p>
                   )}
                 </div>
 
                 <div>
-                  <label htmlFor="shelterPhone" className={labelClass}>Shelter phone</label>
+                  <label htmlFor="shelterPhone" className={labelClass}>
+                    Shelter phone
+                  </label>
                   <input
                     type="tel"
                     name="shelterPhone"
@@ -311,13 +370,20 @@ function RegisterPage() {
                     aria-describedby="shelterPhone-error"
                     className={inputClass}
                   />
-                  {errors.shelterPhone && <p id="shelterPhone-error" className={errorClass}>{errors.shelterPhone}</p>}
+                  {errors.shelterPhone && (
+                    <p id="shelterPhone-error" className={errorClass}>
+                      {errors.shelterPhone}
+                    </p>
+                  )}
                 </div>
               </div>
 
               <div>
                 <label htmlFor="shelterDescription" className={labelClass}>
-                  Shelter description <span className="font-normal text-gray-500 dark:text-gray-400">(optional)</span>
+                  Shelter description{" "}
+                  <span className="font-normal text-gray-500 dark:text-gray-400">
+                    (optional)
+                  </span>
                 </label>
                 <textarea
                   name="shelterDescription"
@@ -345,7 +411,11 @@ function RegisterPage() {
               />
               I agree to the terms and conditions
             </label>
-            {errors.terms && <p id="terms-error" className={errorClass}>{errors.terms}</p>}
+            {errors.terms && (
+              <p id="terms-error" className={errorClass}>
+                {errors.terms}
+              </p>
+            )}
           </div>
 
           <button
