@@ -28,6 +28,9 @@ try {
   });
   // Builds the unique email index before anyone can register.
   await auth.User.init();
+  // Kareem: builds the "one shelter per account" and "one pending request per adopter per pet" indexes.
+  await mongoose.connection.model("Shelter").init();
+  await mongoose.connection.model("AdoptionRequest").init();
 
   app.listen(PORT, () =>
     console.log(`API running on http://localhost:${PORT}`),
