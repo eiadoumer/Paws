@@ -73,10 +73,37 @@ const TRAITS = [
 
 export default function PetFormPage() {
   const { id } = useParams();
-  const { data, currentUser } = useAdoption();
+  const { data, currentUser, apiEnabled, authLoading, loadPet } = useAdoption();
+  const [fetchState, setFetchState] = useState({ id: null, error: "" });
+  useEffect(() => {
+    if (!apiEnabled || !id || !currentUser) return;
+    let active = true;
+    setFetchState({ id: null, error: "" });
+    loadPet(id)
+      .then(() => {
+        if (active) setFetchState({ id, error: "" });
+      })
+      .catch((reason) => {
+        if (active) setFetchState({ id, error: reason.message });
+      });
+    return () => {
+      active = false;
+    };
+  }, [apiEnabled, id, currentUser?.id, loadPet]);
   const pet = data.pets.find((item) => item.id === id);
   let content;
-  if (!currentUser) content = <SignedOutState />;
+  if (authLoading || (apiEnabled && currentUser && id && fetchState.id !== id))
+    content = <p role="status">Loading the listing…</p>;
+  else if (apiEnabled && id && fetchState.error)
+    content = (
+      <EmptyState
+        title="Could not load this listing"
+        description={fetchState.error}
+        action="Back to dashboard"
+        to="/dashboard"
+      />
+    );
+  else if (!currentUser) content = <SignedOutState />;
   else if (id && !pet)
     content = (
       <EmptyState
@@ -196,6 +223,8 @@ function PetFormContent({ existingPet }) {
   }));
   const [values, setValues] = useState(initialValues);
   const [errors, setErrors] = useState({});
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
   const [photoBusy, setPhotoBusy] = useState(false);
   const [photoError, setPhotoError] = useState("");
   const [confirmCancel, setConfirmCancel] = useState(false);
@@ -211,6 +240,7 @@ function PetFormContent({ existingPet }) {
     return () => window.removeEventListener("beforeunload", beforeUnload);
   }, [dirty]);
   function onChange(event) {
+    setSaveError("");
     const { name, value } = event.target;
     setValues((previous) => ({ ...previous, [name]: value }));
     setErrors((previous) => ({ ...previous, [name]: undefined }));
@@ -222,9 +252,9 @@ function PetFormContent({ existingPet }) {
       [name]: validatePetForm(values)[name],
     }));
   }
-  function onSubmit(event) {
+  async function onSubmit(event) {
     event.preventDefault();
-    if (photoBusy) return;
+    if (photoBusy || saving) return;
     const nextErrors = {
       ...validatePetForm(values),
       ...(photoError ? { imageUrl: photoError } : {}),
@@ -235,17 +265,32 @@ function PetFormContent({ existingPet }) {
       document.getElementById(Object.keys(nextErrors)[0])?.focus();
       return;
     }
-    savePet(values, existingPet?.id);
-    navigate("/dashboard", {
-      state: {
-        notice: existingPet
-          ? `${values.name.trim()}’s listing was updated.`
-          : `${values.name.trim()}’s listing is live. A new beginning starts here!`,
-      },
-    });
+    setSaving(true);
+    setSaveError("");
+    try {
+      await savePet(values, existingPet?.id);
+      navigate("/dashboard", {
+        state: {
+          notice: existingPet
+            ? `${values.name.trim()}’s listing was updated.`
+            : `${values.name.trim()}’s listing is live.`,
+        },
+      });
+    } catch (reason) {
+      setErrors(reason.fields || {});
+      setSaveError(reason.message);
+    } finally {
+      setSaving(false);
+    }
   }
-  const cancel = () =>
-    dirty ? setConfirmCancel(true) : navigate("/dashboard");
+  useEffect(() => {
+    if (!saving && saveError)
+      document.getElementById(Object.keys(errors)[0])?.focus();
+  }, [saving, saveError]);
+  const cancel = () => {
+    if (!saving) dirty ? setConfirmCancel(true) : navigate("/dashboard");
+  };
+
   const fieldProps = { values, errors, onChange, onBlur };
   return (
     <div>
@@ -269,7 +314,13 @@ function PetFormContent({ existingPet }) {
         </p>
       </div>
       <form noValidate onSubmit={onSubmit} className="mx-auto max-w-4xl">
-        <div className="min-w-0 space-y-6">
+        <fieldset disabled={saving} className="min-w-0 space-y-6">
+          {saving && <p role="status">Saving your listing…</p>}
+          {saveError && (
+            <p role="alert" className="text-rose-700">
+              {saveError}
+            </p>
+          )}
           {Object.values(errors).some(Boolean) && (
             <div
               role="alert"
@@ -430,14 +481,14 @@ function PetFormContent({ existingPet }) {
               <button
                 type="submit"
                 className="paws-primary"
-                disabled={photoBusy}
+                disabled={photoBusy || saving}
               >
                 <Icon name={existingPet ? "check" : "plus"} size={17} />
                 {existingPet ? "Save changes" : "Publish listing"}
               </button>
             </div>
           </div>
-        </div>
+        </fieldset>
       </form>
       {confirmCancel && (
         <ConfirmDialog

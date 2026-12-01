@@ -1,7 +1,10 @@
-import { Link, useParams } from "react-router";
+import { useState } from "react";
+import { Link, useLocation, useParams } from "react-router";
+import { LoadError, LoadingMessage } from "../components/LoadStatus.jsx";
+import { useAuth } from "../context/useAuth.js";
 import { SPECIES, SIZES, REGIONS } from "../data/constants";
-import { useAppData } from "../context/AppDataContext.jsx";
 import { getPetAgeLabel } from "../data/selectors";
+import { useApiGet } from "../hooks/useApiGet.js";
 
 // Turn a stored value like "mount-lebanon" into its label "Mount Lebanon".
 function getLabel(list, value) {
@@ -16,13 +19,45 @@ const STATUS_STYLES = {
   adopted: "bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-200",
 };
 
+const PRIMARY_BUTTON =
+  "w-full rounded-full bg-primary-700 py-4 font-semibold text-white shadow-lg hover:bg-primary-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 md:py-3 md:shadow-none dark:focus:ring-offset-gray-800";
+
 function PetDetailsPage() {
   const { id } = useParams();
-  const { data } = useAppData();
-  const pet = data.pets.find((p) => p.id === id);
+  const petRequest = useApiGet(`/pets/${encodeURIComponent(id)}`);
+  const pet = petRequest.data;
+  const shelterRequest = useApiGet(
+    pet?.shelterId ? `/shelters/${pet.shelterId}` : null,
+  );
+  const shelter = shelterRequest.data;
 
-  // Unknown id in the URL.
-  if (!pet) {
+  if (petRequest.loading && !pet) {
+    return (
+      <main className="min-h-screen bg-gray-50 px-4 py-8 sm:px-8 dark:bg-gray-950">
+        <div className="mx-auto max-w-5xl">
+          <LoadingMessage>Loading pet…</LoadingMessage>
+        </div>
+      </main>
+    );
+  }
+
+  // 404: no pet with this id. 400: the id in the URL isn't a valid id at all.
+  const notFound = [400, 404].includes(petRequest.error?.status);
+  if (petRequest.error && !notFound) {
+    return (
+      <main className="min-h-screen bg-gray-50 px-4 py-8 sm:px-8 dark:bg-gray-950">
+        <div className="mx-auto max-w-5xl">
+          <LoadError
+            title="We couldn't load this pet"
+            message={petRequest.error.message}
+            onRetry={petRequest.retry}
+          />
+        </div>
+      </main>
+    );
+  }
+
+  if (notFound || !pet) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-gray-50 p-6 dark:bg-gray-950">
         <div className="max-w-md rounded-2xl bg-white p-8 text-center shadow-sm ring-1 ring-gray-200 dark:bg-gray-800 dark:ring-gray-700">
@@ -43,9 +78,7 @@ function PetDetailsPage() {
     );
   }
 
-  const shelter = data.shelters.find((s) => s.id === pet.shelterId);
   const status = pet.status || "available";
-  const isAvailable = status === "available";
 
   // Only show facts the pet actually has.
   const facts = [
@@ -75,7 +108,7 @@ function PetDetailsPage() {
             {pet.imageUrl ? (
               <img
                 src={pet.imageUrl}
-                alt={pet.imageAlt || pet.name}
+                alt={pet.imageAlt || `${pet.name}, ${pet.breed || "a pet"}`}
                 className="h-full w-full object-cover"
               />
             ) : (
@@ -148,22 +181,180 @@ function PetDetailsPage() {
               </p>
             )}
 
-            {/* Adoption request logic can be hooked up to this button later.
-                On phones the button sticks to the bottom of the screen while
-                scrolling the card, so it's always within thumb reach. */}
-            <div className="sticky bottom-4 mt-8 md:static">
-              <button
-                type="button"
-                disabled={!isAvailable}
-                className="w-full rounded-full bg-primary-700 py-4 font-semibold text-white shadow-lg hover:bg-primary-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 md:py-3 md:shadow-none dark:focus:ring-offset-gray-800"
-              >
-                {isAvailable ? `Adopt ${pet.name}` : `${pet.name} is ${status}`}
-              </button>
-            </div>
+            <AdoptionRequest pet={pet} onSent={petRequest.retry} />
           </div>
         </div>
       </div>
     </main>
+  );
+}
+
+// The "Adopt" button and the request form behind it. Requests go to POST /api/adoption-requests,
+// which only adopter accounts may use, and never for their own pet or an adopted one.
+function AdoptionRequest({ pet, onSent }) {
+  const location = useLocation();
+  const { user, client, handleUnauthorized } = useAuth();
+  const [open, setOpen] = useState(false);
+  const [message, setMessage] = useState("");
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
+  const [fieldError, setFieldError] = useState("");
+  const [sent, setSent] = useState(false);
+
+  // On phones the button sticks to the bottom of the screen while scrolling the card.
+  const wrapper = "sticky bottom-4 mt-8 md:static";
+
+  if (pet.status === "adopted") {
+    return (
+      <div className={wrapper}>
+        <button type="button" disabled className={PRIMARY_BUTTON}>
+          {pet.name} has been adopted
+        </button>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className={wrapper}>
+        <Link
+          to="/login"
+          state={{ from: location }}
+          className={`block text-center ${PRIMARY_BUTTON}`}
+        >
+          Log in to adopt {pet.name}
+        </Link>
+      </div>
+    );
+  }
+
+  if (user.id === pet.ownerId || user.role !== "adopter") {
+    return (
+      <p className="mt-8 rounded-xl bg-gray-100 p-4 text-sm text-gray-700 dark:bg-gray-700/60 dark:text-gray-300">
+        {user.id === pet.ownerId
+          ? "This is your listing. You can manage it and its requests from your "
+          : "Only adopter accounts can send adoption requests. Shelters see requests in their "}
+        <Link
+          to="/dashboard"
+          className="font-semibold underline underline-offset-4"
+        >
+          dashboard
+        </Link>
+        .
+      </p>
+    );
+  }
+
+  if (sent) {
+    return (
+      <p
+        role="status"
+        className="mt-8 rounded-xl bg-primary-500/15 p-4 text-primary-800 dark:text-primary-500"
+      >
+        Your request for {pet.name} was sent. You can follow it under{" "}
+        <Link
+          to="/dashboard"
+          className="font-semibold underline underline-offset-4"
+        >
+          My requests
+        </Link>{" "}
+        in your dashboard.
+      </p>
+    );
+  }
+
+  if (!open) {
+    return (
+      <div className={wrapper}>
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className={PRIMARY_BUTTON}
+        >
+          Adopt {pet.name}
+        </button>
+      </div>
+    );
+  }
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    if (sending) return;
+    const text = message.trim();
+    if (text.length < 10 || text.length > 1000) {
+      setFieldError("Write 10–1000 characters about your home and plans.");
+      return;
+    }
+    setSending(true);
+    setError("");
+    setFieldError("");
+    try {
+      await client.request("/adoption-requests", {
+        method: "POST",
+        body: { petId: pet.id, message: text },
+      });
+      setSent(true);
+      onSent(); // reloads the pet, whose status becomes "pending"
+    } catch (reason) {
+      if (reason.status === 401) handleUnauthorized(reason);
+      setFieldError(reason.fields?.message || "");
+      setError(reason.message);
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-3">
+      {error && (
+        <p
+          role="alert"
+          className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300"
+        >
+          {error}
+        </p>
+      )}
+      <label
+        htmlFor="request-message"
+        className="block text-sm font-medium text-gray-900 dark:text-gray-100"
+      >
+        Tell the owner about your home and why {pet.name} would fit in
+      </label>
+      <textarea
+        id="request-message"
+        rows={4}
+        maxLength={1000}
+        value={message}
+        onChange={(e) => setMessage(e.target.value)}
+        aria-invalid={!!fieldError}
+        aria-describedby="request-message-error"
+        className="block w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-base text-gray-900 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/40 aria-[invalid=true]:border-red-500 dark:border-gray-600 dark:bg-gray-900 dark:text-white"
+      />
+      {fieldError && (
+        <p
+          id="request-message-error"
+          className="text-sm text-red-600 dark:text-red-400"
+        >
+          {fieldError}
+        </p>
+      )}
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <button
+          type="submit"
+          disabled={sending}
+          className={`${PRIMARY_BUTTON} sm:flex-1`}
+        >
+          {sending ? "Sending…" : "Send request"}
+        </button>
+        <button
+          type="button"
+          onClick={() => setOpen(false)}
+          className="rounded-full border border-gray-300 px-6 py-3 font-semibold text-gray-700 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-500 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-700"
+        >
+          Cancel
+        </button>
+      </div>
+    </form>
   );
 }
 
