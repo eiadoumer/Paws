@@ -12,4 +12,4 @@ const stop = async () => { await replSet.stop(); process.exit(0); };
 process.on('SIGINT', stop);
 process.on('SIGTERM', stop);
 
-await import('../src/index.js');
+await import('../src/server.js');

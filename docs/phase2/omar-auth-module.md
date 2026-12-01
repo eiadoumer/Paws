@@ -15,7 +15,7 @@ login state in the frontend, Navbar, and Home's featured pets.
 | `backend/src/auth/index.js` | `createAuthModule()`: one call that wires all of the above |
 | `backend/src/auth/openapi.js` | Swagger definitions for Kareem's combined document |
 | `backend/test/auth.test.js` | 28 automated tests against a real MongoDB replica set (in memory or Atlas) |
-| `backend/src/app.js`, `backend/src/index.js` | **Temporary** server shell so this can run before Eyad's server exists |
+| `backend/src/app.js`, `backend/src/server.js` | Eyad's shared server, where these routers are mounted |
 | `frontend/src/context/AuthProvider.jsx`, `useAuth.js` | The shared login state for every page |
 | `frontend/src/pages/LoginPage.jsx`, `frontend/src/components/Navbar.jsx`, `frontend/src/pages/HomePage.jsx` | Connected to the API |
 | `frontend/src/api/client.js` | Shawki's API client (already on main), used for every auth request |
@@ -68,8 +68,7 @@ into the agreed shape; use it or your own equivalent. Mongo must be a replica se
 because sign-up and account deletion use transactions. Call `await auth.User.init()` on start-up
 so the unique email index exists.
 
-`backend/src/app.js` and `backend/src/index.js` are only a stand-in until your server lands. Keep
-yours and delete mine.
+Done: these routers are mounted in `backend/src/app.js`, which `backend/src/server.js` starts.
 
 ## Kareem and Shawki: the trusted signed-in user
 
