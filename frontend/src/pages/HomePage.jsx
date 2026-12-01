@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import FeaturedPetCard from "../components/FeaturedPetCard.jsx";
 import PawIcon from "../components/PawIcon.jsx";
 import SpeciesLink from "../components/SpeciesLink.jsx";
+import { useAuth } from "../context/useAuth.js";
 import { REGIONS, SPECIES } from "../data/constants.js";
 import { getPetAgeLabel } from "../data/selectors.js";
 import { useFeaturedPets } from "../hooks/useFeaturedPets.js";
@@ -43,6 +44,7 @@ function LoadingCards() {
 
 function HomePage() {
   const featured = useFeaturedPets();
+  const { status, isAuthenticated } = useAuth();
 
   return (
     <main className="bg-cream text-navy">
@@ -72,12 +74,15 @@ function HomePage() {
             >
               View our shelters
             </Link>
-            <Link
-              to="/register"
-              className="rounded-lg border border-navy px-6 py-3 text-center font-semibold text-navy hover:bg-cream focus:outline-none focus:ring-2 focus:ring-navy focus:ring-offset-2"
-            >
-              Create an account
-            </Link>
+            {/* Hidden while a saved login is still being checked, so it doesn't flash the wrong button. */}
+            {status !== "loading" && (
+              <Link
+                to={isAuthenticated ? "/dashboard" : "/register"}
+                className="rounded-lg border border-navy px-6 py-3 text-center font-semibold text-navy hover:bg-cream focus:outline-none focus:ring-2 focus:ring-navy focus:ring-offset-2"
+              >
+                {isAuthenticated ? "Go to your dashboard" : "Create an account"}
+              </Link>
+            )}
           </div>
         </div>
       </section>
