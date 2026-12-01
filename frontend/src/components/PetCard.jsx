@@ -26,7 +26,7 @@ function PetCard({ pet }) {
         regionLabel={getLabel(REGIONS, pet.region)}
         description={pet.description}
         imageUrl={pet.imageUrl}
-        imageAlt={pet.imageAlt}
+        imageAlt={pet.imageAlt || `${pet.name}, ${pet.breed}`}
       />
       <span
         className={`absolute left-3 top-3 rounded-full px-3 py-1 text-xs font-semibold capitalize shadow-sm ${

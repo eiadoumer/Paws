@@ -2,25 +2,56 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { REGIONS, SIZES, SPECIES } from "../data/constants.js";
 import {
-  ConfirmDialog, EmptyState, Icon, PetImage, PawsPage,
-  SignedOutState, WorkspaceLayout,
-  emptyPetForm, getDefaultPetImage, useAdoption,
-  validatePetForm, validatePhotoFile,
+  ConfirmDialog,
+  EmptyState,
+  Icon,
+  PetImage,
+  PawsPage,
+  SignedOutState,
+  WorkspaceLayout,
+  emptyPetForm,
+  getDefaultPetImage,
+  useAdoption,
+  validatePetForm,
+  validatePhotoFile,
 } from "./DashboardPage.jsx";
 
 // The same field component handles labels, values, validation and select options.
 const BASIC_FIELDS = [
-  { name: "name", label: "Pet’s name", placeholder: "e.g. Maple", maxLength: 60, required: true },
-  { name: "breed", label: "Breed or type", placeholder: "e.g. Mixed breed", maxLength: 80 },
+  {
+    name: "name",
+    label: "Pet’s name",
+    placeholder: "e.g. Maple",
+    maxLength: 60,
+    required: true,
+  },
+  {
+    name: "breed",
+    label: "Breed or type",
+    placeholder: "e.g. Mixed breed",
+    maxLength: 80,
+  },
   { name: "species", label: "Species", options: SPECIES, required: true },
   {
-    name: "ageMonths", label: "Age in months", type: "number", min: 0, max: 600,
-    step: 1, inputMode: "numeric", placeholder: "e.g. 24", required: true,
+    name: "ageMonths",
+    label: "Age in months",
+    type: "number",
+    min: 0,
+    max: 600,
+    step: 1,
+    inputMode: "numeric",
+    placeholder: "e.g. 24",
+    required: true,
     helper: "12 months = 1 year. Use 0 for under one month.",
   },
   {
-    name: "sex", label: "Sex", required: true,
-    options: ["unknown", "female", "male"].map(value => ({ value, label: value[0].toUpperCase() + value.slice(1) })),
+    name: "sex",
+    label: "Sex",
+    required: true,
+    options: ["unknown", "female", "male"].map((value) => ({
+      value,
+      label: value[0].toUpperCase() + value.slice(1),
+    })),
   },
   { name: "size", label: "Current size", options: SIZES, required: true },
 ];
@@ -48,14 +79,30 @@ export default function PetFormPage() {
     if (!apiEnabled || !id || !currentUser) return;
     let active = true;
     setFetchState({ id: null, error: "" });
-    loadPet(id).then(() => { if (active) setFetchState({ id, error: "" }); })
-      .catch(reason => { if (active) setFetchState({ id, error: reason.message }); });
-    return () => { active = false; };
+    loadPet(id)
+      .then(() => {
+        if (active) setFetchState({ id, error: "" });
+      })
+      .catch((reason) => {
+        if (active) setFetchState({ id, error: reason.message });
+      });
+    return () => {
+      active = false;
+    };
   }, [apiEnabled, id, currentUser?.id, loadPet]);
   const pet = data.pets.find((item) => item.id === id);
   let content;
-  if (authLoading || (apiEnabled && currentUser && id && fetchState.id !== id)) content = <p role="status">Loading the listing…</p>;
-  else if (apiEnabled && id && fetchState.error) content = <EmptyState title="Could not load this listing" description={fetchState.error} action="Back to dashboard" to="/dashboard" />;
+  if (authLoading || (apiEnabled && currentUser && id && fetchState.id !== id))
+    content = <p role="status">Loading the listing…</p>;
+  else if (apiEnabled && id && fetchState.error)
+    content = (
+      <EmptyState
+        title="Could not load this listing"
+        description={fetchState.error}
+        action="Back to dashboard"
+        to="/dashboard"
+      />
+    );
   else if (!currentUser) content = <SignedOutState />;
   else if (id && !pet)
     content = (
@@ -84,15 +131,15 @@ export default function PetFormPage() {
     );
   return (
     <PawsPage>
-    <WorkspaceLayout showHeading={false}>
-      {!currentUser && (
-        <Link to="/dashboard" className="paws-back-button mb-6">
-          <Icon name="back" size={16} />
-          Back to dashboard
-        </Link>
-      )}
-      {content}
-    </WorkspaceLayout>
+      <WorkspaceLayout showHeading={false}>
+        {!currentUser && (
+          <Link to="/dashboard" className="paws-back-button mb-6">
+            <Icon name="back" size={16} />
+            Back to dashboard
+          </Link>
+        )}
+        {content}
+      </WorkspaceLayout>
     </PawsPage>
   );
 }
@@ -115,7 +162,10 @@ function Field({
   const Tag = as || (options ? "select" : "input");
   return (
     <div className="paws-field">
-      <label htmlFor={name} className={`paws-label ${labelTone === "peach" ? "paws-label-peach" : ""}`}>
+      <label
+        htmlFor={name}
+        className={`paws-label ${labelTone === "peach" ? "paws-label-peach" : ""}`}
+      >
         {label}
         {required && (
           <span className="ml-1 text-[#a14f3c]" aria-hidden="true">
@@ -137,9 +187,13 @@ function Field({
         }
         className="paws-input w-full"
       >
-        {options ? options.map(({ value, label }) => (
-          <option key={value} value={value}>{label}</option>
-        )) : children}
+        {options
+          ? options.map(({ value, label }) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))
+          : children}
       </Tag>
       {helper && (
         <p id={`${name}-help`} className="paws-muted mt-2 text-xs leading-5">
@@ -211,27 +265,36 @@ function PetFormContent({ existingPet }) {
       document.getElementById(Object.keys(nextErrors)[0])?.focus();
       return;
     }
-    setSaving(true); setSaveError("");
+    setSaving(true);
+    setSaveError("");
     try {
       await savePet(values, existingPet?.id);
-      navigate("/dashboard", { state: { notice: existingPet ? `${values.name.trim()}’s listing was updated.` : `${values.name.trim()}’s listing is live.` } });
+      navigate("/dashboard", {
+        state: {
+          notice: existingPet
+            ? `${values.name.trim()}’s listing was updated.`
+            : `${values.name.trim()}’s listing is live.`,
+        },
+      });
     } catch (reason) {
-      setErrors(reason.fields || {}); setSaveError(reason.message);
-    } finally { setSaving(false); }
+      setErrors(reason.fields || {});
+      setSaveError(reason.message);
+    } finally {
+      setSaving(false);
+    }
   }
   useEffect(() => {
-    if (!saving && saveError) document.getElementById(Object.keys(errors)[0])?.focus();
+    if (!saving && saveError)
+      document.getElementById(Object.keys(errors)[0])?.focus();
   }, [saving, saveError]);
-  const cancel = () => { if (!saving) dirty ? setConfirmCancel(true) : navigate("/dashboard"); };
+  const cancel = () => {
+    if (!saving) dirty ? setConfirmCancel(true) : navigate("/dashboard");
+  };
 
   const fieldProps = { values, errors, onChange, onBlur };
   return (
     <div>
-      <button
-        onClick={cancel}
-        type="button"
-        className="paws-back-button mb-6"
-      >
+      <button onClick={cancel} type="button" className="paws-back-button mb-6">
         <Icon name="back" size={16} />
         Back to dashboard
       </button>
@@ -242,20 +305,22 @@ function PetFormContent({ existingPet }) {
             : "Help them find their people."}
         </h1>
         <p className="paws-form-intro mt-4">
-          <Icon name="heart" size={20}/>
-          <span>{existingPet
-            ? "Keep their story up to date so the right people can find them."
-            : "Introduce your pet and help the right family find them."}</span>
+          <Icon name="heart" size={20} />
+          <span>
+            {existingPet
+              ? "Keep their story up to date so the right people can find them."
+              : "Introduce your pet and help the right family find them."}
+          </span>
         </p>
       </div>
-      <form
-        noValidate
-        onSubmit={onSubmit}
-        className="mx-auto max-w-4xl"
-      >
+      <form noValidate onSubmit={onSubmit} className="mx-auto max-w-4xl">
         <fieldset disabled={saving} className="min-w-0 space-y-6">
           {saving && <p role="status">Saving your listing…</p>}
-          {saveError && <p role="alert" className="text-rose-700">{saveError}</p>}
+          {saveError && (
+            <p role="alert" className="text-rose-700">
+              {saveError}
+            </p>
+          )}
           {Object.values(errors).some(Boolean) && (
             <div
               role="alert"
@@ -277,7 +342,9 @@ function PetFormContent({ existingPet }) {
             />
 
             <div className="grid gap-x-5 gap-y-5 sm:grid-cols-2">
-              {BASIC_FIELDS.map(field => <Field key={field.name} {...fieldProps} {...field} />)}
+              {BASIC_FIELDS.map((field) => (
+                <Field key={field.name} {...fieldProps} {...field} />
+              ))}
               <div className="sm:col-span-2">
                 <Field
                   {...fieldProps}
@@ -313,8 +380,12 @@ function PetFormContent({ existingPet }) {
               helper={`${values.description.length}/1,200 characters · at least 30`}
             />
             <fieldset className="mt-6" aria-describedby="traits-help">
-              <legend className="paws-label paws-label-peach">A few words that fit</legend>
-              <p id="traits-help" className="sr-only">Select up to 6 personality traits.</p>
+              <legend className="paws-label paws-label-peach">
+                A few words that fit
+              </legend>
+              <p id="traits-help" className="sr-only">
+                Select up to 6 personality traits.
+              </p>
               <div className="flex flex-wrap gap-2">
                 {[...new Set([...TRAITS, ...values.traits])].map((trait) => {
                   const selected = values.traits.includes(trait);
@@ -352,7 +423,9 @@ function PetFormContent({ existingPet }) {
               id="care-heading"
             />
             <fieldset>
-              <legend className="paws-label paws-label-peach">Recorded care</legend>
+              <legend className="paws-label paws-label-peach">
+                Recorded care
+              </legend>
               <div className="grid gap-3 sm:grid-cols-2">
                 {[
                   ["vaccinated", "Vaccinated"],
@@ -416,7 +489,6 @@ function PetFormContent({ existingPet }) {
             </div>
           </div>
         </fieldset>
-
       </form>
       {confirmCancel && (
         <ConfirmDialog
@@ -465,7 +537,6 @@ function PetPhotoUpload({
   function cancelPending() {
     request.current += 1;
     if (reader.current?.readyState === 1) reader.current.abort();
-
   }
   useEffect(() => () => cancelPending(), []);
 
@@ -487,13 +558,15 @@ function PetPhotoUpload({
         const active = new FileReader();
         reader.current = active;
         active.onload = () => resolve(active.result);
-        active.onerror = active.onabort = () => reject(new Error("This photo could not be read."));
+        active.onerror = active.onabort = () =>
+          reject(new Error("This photo could not be read."));
         active.readAsDataURL(file);
       });
       const image = new Image();
       image.src = dataUrl;
       await image.decode();
-      if (!image.naturalWidth || !image.naturalHeight) throw new Error("Invalid image");
+      if (!image.naturalWidth || !image.naturalHeight)
+        throw new Error("Invalid image");
       if (id !== request.current) return;
       onChange(dataUrl);
       setFileName(file.name);
@@ -539,8 +612,12 @@ function PetPhotoUpload({
             className="h-20 w-20 shrink-0 rounded-2xl object-cover"
           />
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold">{busy ? "Preparing your photo…" : "Choose a photo of your pet"}</p>
-            <p className="paws-muted mt-1 text-xs">You can replace or remove it before saving.</p>
+            <p className="text-sm font-semibold">
+              {busy ? "Preparing your photo…" : "Choose a photo of your pet"}
+            </p>
+            <p className="paws-muted mt-1 text-xs">
+              You can replace or remove it before saving.
+            </p>
           </div>
         </div>
         <div className="mt-4 flex min-w-0 flex-wrap items-center gap-3">
@@ -554,7 +631,10 @@ function PetPhotoUpload({
           >
             Choose File
           </button>
-          <span className="paws-upload-filename paws-muted min-w-0 max-w-full break-all text-xs" aria-live="polite">
+          <span
+            className="paws-upload-filename paws-muted min-w-0 max-w-full break-all text-xs"
+            aria-live="polite"
+          >
             {fileName || (hasPhoto ? "Current pet photo" : "No file chosen")}
           </span>
         </div>
@@ -587,7 +667,10 @@ function PetPhotoUpload({
           </button>
         )}
       </div>
-      <p id="photo-fallback" className="sr-only">Choose a photo up to 5 MB. A pet illustration is used when no photo is selected.</p>
+      <p id="photo-fallback" className="sr-only">
+        Choose a photo up to 5 MB. A pet illustration is used when no photo is
+        selected.
+      </p>
       {error && (
         <p id="photo-error" role="alert" className="paws-field-error">
           {error}

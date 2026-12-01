@@ -3,7 +3,11 @@ import PawIcon from "../components/PawIcon.jsx";
 import PetCard from "../components/PetCard.jsx";
 import { useAppData } from "../context/AppDataContext.jsx";
 import { REGIONS } from "../data/constants.js";
-import { getOpeningHours, getPetsByShelter, splitHours } from "../data/selectors.js";
+import {
+  getOpeningHours,
+  getPetsByShelter,
+  splitHours,
+} from "../data/selectors.js";
 
 /*
   Shows one shelter, looked up by the id in the URL (/shelters/:id),
@@ -20,7 +24,8 @@ function getLabel(list, value) {
 }
 
 // Shared look for the white cards on this page.
-const CARD = "rounded-2xl bg-white p-5 shadow-sm ring-1 ring-navy/10 sm:p-8 dark:bg-gray-800 dark:ring-gray-700";
+const CARD =
+  "rounded-2xl bg-white p-5 shadow-sm ring-1 ring-navy/10 sm:p-8 dark:bg-gray-800 dark:ring-gray-700";
 
 // Shared look for the phone and email links.
 const CONTACT_LINK =
@@ -36,9 +41,12 @@ function ShelterDetailsPage() {
     return (
       <main className="flex min-h-screen items-center justify-center bg-cream p-6 dark:bg-gray-950">
         <div className="max-w-md rounded-2xl bg-white p-8 text-center shadow-sm ring-1 ring-navy/10 dark:bg-gray-800 dark:ring-gray-700">
-          <h1 className="mb-2 text-2xl font-bold text-navy dark:text-white">Shelter not found</h1>
+          <h1 className="mb-2 text-2xl font-bold text-navy dark:text-white">
+            Shelter not found
+          </h1>
           <p className="mb-6 text-navy/70 dark:text-gray-400">
-            This shelter may no longer be listed. You can still browse all the pets looking for a home.
+            This shelter may no longer be listed. You can still browse all the
+            pets looking for a home.
           </p>
           <Link
             to="/pets"
@@ -59,7 +67,10 @@ function ShelterDetailsPage() {
 
   // Only show facts the shelter actually has (a count of 0 is still shown).
   const facts = [
-    { label: "Region", value: shelter.region && getLabel(REGIONS, shelter.region) },
+    {
+      label: "Region",
+      value: shelter.region && getLabel(REGIONS, shelter.region),
+    },
     { label: "Established", value: shelter.establishedYear },
     { label: "Animals", value: animals.length },
     { label: "Available", value: availablePets.length },
@@ -113,11 +124,16 @@ function ShelterDetailsPage() {
             {facts.length > 0 && (
               <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4 md:grid-cols-2">
                 {facts.map((fact) => (
-                  <div key={fact.label} className="rounded-xl bg-peach p-3 dark:bg-gray-700/60">
+                  <div
+                    key={fact.label}
+                    className="rounded-xl bg-peach p-3 dark:bg-gray-700/60"
+                  >
                     <dt className="text-xs font-semibold uppercase tracking-wide text-navy/80 dark:text-coral">
                       {fact.label}
                     </dt>
-                    <dd className="font-semibold text-navy dark:text-gray-100">{fact.value}</dd>
+                    <dd className="font-semibold text-navy dark:text-gray-100">
+                      {fact.value}
+                    </dd>
                   </div>
                 ))}
               </dl>
@@ -125,15 +141,23 @@ function ShelterDetailsPage() {
 
             {shelter.description && (
               <div className="mt-6">
-                <h2 className="mb-2 text-xl font-semibold text-navy dark:text-white">About us</h2>
-                <p className="leading-relaxed text-navy/80 dark:text-gray-300">{shelter.description}</p>
+                <h2 className="mb-2 text-xl font-semibold text-navy dark:text-white">
+                  About us
+                </h2>
+                <p className="leading-relaxed text-navy/80 dark:text-gray-300">
+                  {shelter.description}
+                </p>
               </div>
             )}
 
             {shelter.adoptionPolicy && (
               <div className="mt-6 rounded-xl border-l-4 border-coral bg-peach/50 p-4 dark:bg-gray-700/40">
-                <h2 className="mb-1 text-lg font-semibold text-navy dark:text-white">How to adopt</h2>
-                <p className="leading-relaxed text-navy/80 dark:text-gray-300">{shelter.adoptionPolicy}</p>
+                <h2 className="mb-1 text-lg font-semibold text-navy dark:text-white">
+                  How to adopt
+                </h2>
+                <p className="leading-relaxed text-navy/80 dark:text-gray-300">
+                  {shelter.adoptionPolicy}
+                </p>
               </div>
             )}
 
@@ -146,7 +170,8 @@ function ShelterDetailsPage() {
                   href="#animals"
                   className="block w-full rounded-full bg-navy py-4 text-center font-semibold text-cream shadow-lg hover:bg-navy/90 focus:outline-none focus:ring-2 focus:ring-coral focus:ring-offset-2 md:py-3 md:shadow-none dark:focus:ring-offset-gray-800"
                 >
-                  See our {animals.length} {animals.length === 1 ? "animal" : "animals"}
+                  See our {animals.length}{" "}
+                  {animals.length === 1 ? "animal" : "animals"}
                 </a>
               </div>
             )}
@@ -157,14 +182,18 @@ function ShelterDetailsPage() {
             <div className={CARD}>
               {hasContact && (
                 <>
-                  <h2 className="text-xl font-semibold text-navy dark:text-white">Visit or contact us</h2>
+                  <h2 className="text-xl font-semibold text-navy dark:text-white">
+                    Visit or contact us
+                  </h2>
                   <dl className="mt-4 space-y-3">
                     {shelter.address && (
                       <div>
                         <dt className="text-xs font-semibold uppercase tracking-wide text-navy/80 dark:text-coral">
                           Address
                         </dt>
-                        <dd className="text-navy dark:text-gray-100">{shelter.address}</dd>
+                        <dd className="text-navy dark:text-gray-100">
+                          {shelter.address}
+                        </dd>
                       </div>
                     )}
                     {shelter.phone && (
@@ -174,7 +203,10 @@ function ShelterDetailsPage() {
                         </dt>
                         <dd>
                           {/* Spaces are removed so phones can dial the number */}
-                          <a href={`tel:${shelter.phone.replace(/\s/g, "")}`} className={CONTACT_LINK}>
+                          <a
+                            href={`tel:${shelter.phone.replace(/\s/g, "")}`}
+                            className={CONTACT_LINK}
+                          >
                             {shelter.phone}
                           </a>
                         </dd>
@@ -186,7 +218,10 @@ function ShelterDetailsPage() {
                           Email
                         </dt>
                         <dd>
-                          <a href={`mailto:${shelter.email}`} className={CONTACT_LINK}>
+                          <a
+                            href={`mailto:${shelter.email}`}
+                            className={CONTACT_LINK}
+                          >
                             {shelter.email}
                           </a>
                         </dd>
@@ -198,16 +233,25 @@ function ShelterDetailsPage() {
 
               {hours.length > 0 && (
                 <>
-                  <h2 className={`text-xl font-semibold text-navy dark:text-white ${hasContact ? "mt-6" : ""}`}>
+                  <h2
+                    className={`text-xl font-semibold text-navy dark:text-white ${hasContact ? "mt-6" : ""}`}
+                  >
                     Opening hours
                   </h2>
                   <dl className="mt-2 divide-y divide-navy/10 dark:divide-gray-700">
                     {hours.map((line) => {
                       const [days, time] = splitHours(line);
                       return (
-                        <div key={line} className="flex justify-between gap-4 py-2">
-                          <dt className="text-navy/80 dark:text-gray-300">{days}</dt>
-                          <dd className="text-right font-medium text-navy dark:text-gray-100">{time}</dd>
+                        <div
+                          key={line}
+                          className="flex justify-between gap-4 py-2"
+                        >
+                          <dt className="text-navy/80 dark:text-gray-300">
+                            {days}
+                          </dt>
+                          <dd className="text-right font-medium text-navy dark:text-gray-100">
+                            {time}
+                          </dd>
                         </div>
                       );
                     })}
@@ -219,11 +263,20 @@ function ShelterDetailsPage() {
         </div>
 
         {/* The shelter's animals. Each card links to that pet's details page. */}
-        <section id="animals" aria-labelledby="animals-heading" className="mt-12 scroll-mt-4">
-          <h2 id="animals-heading" className="text-2xl font-bold text-navy sm:text-3xl dark:text-white">
+        <section
+          id="animals"
+          aria-labelledby="animals-heading"
+          className="mt-12 scroll-mt-4"
+        >
+          <h2
+            id="animals-heading"
+            className="text-2xl font-bold text-navy sm:text-3xl dark:text-white"
+          >
             Meet our animals
           </h2>
-          <p className="mt-2 text-navy/70 dark:text-gray-400">Pets currently in the care of {shelter.name}.</p>
+          <p className="mt-2 text-navy/70 dark:text-gray-400">
+            Pets currently in the care of {shelter.name}.
+          </p>
 
           {animals.length > 0 ? (
             <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -233,7 +286,9 @@ function ShelterDetailsPage() {
             </div>
           ) : (
             <div className="mt-6 rounded-2xl bg-peach p-8 text-center dark:bg-gray-800">
-              <h3 className="text-xl font-semibold text-navy dark:text-white">No animals here right now</h3>
+              <h3 className="text-xl font-semibold text-navy dark:text-white">
+                No animals here right now
+              </h3>
               <p className="mt-2 text-navy/70 dark:text-gray-400">
                 This shelter has no pets looking for a home at the moment.
               </p>

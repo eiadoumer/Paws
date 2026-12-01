@@ -1,7 +1,12 @@
 // Decorative paw print. Size and colour come from the className prop.
 function PawIcon({ className }) {
   return (
-    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+    <svg
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+      className={className}
+    >
       <ellipse cx="6" cy="10" rx="2.2" ry="3" />
       <ellipse cx="10" cy="5.5" rx="2.2" ry="3" />
       <ellipse cx="14" cy="5.5" rx="2.2" ry="3" />

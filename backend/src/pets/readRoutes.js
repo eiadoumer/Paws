@@ -4,7 +4,12 @@ import { ApiError } from "../shared/errors.js";
 import { REGIONS, SIZES, SPECIES } from "./validation.js";
 
 const STATUSES = ["available", "pending", "adopted"];
-const AGE_GROUPS = { baby: [0, 11], young: [12, 35], adult: [36, 95], senior: [96, 600] };
+const AGE_GROUPS = {
+  baby: [0, 11],
+  young: [12, 35],
+  adult: [36, 95],
+  senior: [96, 600],
+};
 
 function badRequest(message, fields = {}) {
   return new ApiError(400, message, fields);
@@ -12,7 +17,9 @@ function badRequest(message, fields = {}) {
 
 function checkOneOf(name, value, allowed) {
   if (value !== undefined && !allowed.includes(value)) {
-    throw badRequest(`Invalid ${name}.`, { [name]: `Must be one of: ${allowed.join(", ")}` });
+    throw badRequest(`Invalid ${name}.`, {
+      [name]: `Must be one of: ${allowed.join(", ")}`,
+    });
   }
 }
 
@@ -28,7 +35,8 @@ export function createPetReadRouter({ Pet }) {
   const router = Router();
 
   router.get("/", async (req, res) => {
-    const { species, size, region, status, age, search, shelterId, featured } = req.query;
+    const { species, size, region, status, age, search, shelterId, featured } =
+      req.query;
     checkOneOf("species", species, SPECIES);
     checkOneOf("size", size, SIZES);
     checkOneOf("region", region, REGIONS);
@@ -40,7 +48,8 @@ export function createPetReadRouter({ Pet }) {
     if (size) filter.size = size;
     if (region) filter.region = region;
     if (status) filter.status = status;
-    if (age) filter.ageMonths = { $gte: AGE_GROUPS[age][0], $lte: AGE_GROUPS[age][1] };
+    if (age)
+      filter.ageMonths = { $gte: AGE_GROUPS[age][0], $lte: AGE_GROUPS[age][1] };
     if (shelterId) filter.shelterId = toObjectId(shelterId, "shelterId");
     if (featured === "true") filter.isFeatured = true;
     if (search?.trim()) {
@@ -49,17 +58,25 @@ export function createPetReadRouter({ Pet }) {
     }
 
     const limit = req.query.limit === undefined ? 12 : Number(req.query.limit);
-    const offset = req.query.offset === undefined ? 0 : Number(req.query.offset);
+    const offset =
+      req.query.offset === undefined ? 0 : Number(req.query.offset);
     if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
-      throw badRequest("Invalid limit.", { limit: "Must be a whole number from 1 to 50" });
+      throw badRequest("Invalid limit.", {
+        limit: "Must be a whole number from 1 to 50",
+      });
     }
     if (!Number.isInteger(offset) || offset < 0) {
-      throw badRequest("Invalid offset.", { offset: "Must be a whole number, 0 or more" });
+      throw badRequest("Invalid offset.", {
+        offset: "Must be a whole number, 0 or more",
+      });
     }
 
     // _id breaks ties between pets created at the same moment, so pages never repeat a pet.
     const [pets, total] = await Promise.all([
-      Pet.find(filter).sort({ createdAt: -1, _id: -1 }).skip(offset).limit(limit),
+      Pet.find(filter)
+        .sort({ createdAt: -1, _id: -1 })
+        .skip(offset)
+        .limit(limit),
       Pet.countDocuments(filter),
     ]);
 

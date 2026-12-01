@@ -2,9 +2,13 @@ import "dotenv/config";
 import mongoose from "mongoose";
 import { createApp } from "./app.js";
 
-const missing = ["MONGODB_URI", "JWT_SECRET"].filter((name) => !process.env[name]);
+const missing = ["MONGODB_URI", "JWT_SECRET"].filter(
+  (name) => !process.env[name],
+);
 if (missing.length) {
-  console.error(`Missing environment variables: ${missing.join(", ")}. Copy backend/.env.example to backend/.env.`);
+  console.error(
+    `Missing environment variables: ${missing.join(", ")}. Copy backend/.env.example to backend/.env.`,
+  );
   process.exit(1);
 }
 
@@ -18,12 +22,16 @@ try {
     connection: mongoose.connection,
     jwtSecret: process.env.JWT_SECRET,
     jwtExpiresIn: process.env.JWT_EXPIRES_IN || "2h",
-    clientOrigins: (process.env.CLIENT_URL || "http://localhost:5173").split(",").map((origin) => origin.trim()),
+    clientOrigins: (process.env.CLIENT_URL || "http://localhost:5173")
+      .split(",")
+      .map((origin) => origin.trim()),
   });
   // Builds the unique email index before anyone can register.
   await auth.User.init();
 
-  app.listen(PORT, () => console.log(`API running on http://localhost:${PORT}`));
+  app.listen(PORT, () =>
+    console.log(`API running on http://localhost:${PORT}`),
+  );
 } catch (error) {
   console.error("Could not start the API:", error.message);
   process.exit(1);

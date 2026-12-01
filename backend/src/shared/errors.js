@@ -14,12 +14,19 @@ export function errorHandler(error, _req, res, _next) {
   let status = Number.isInteger(error.status) ? error.status : 500;
   let message = error.message;
 
-  if (error.type === 'entity.parse.failed') { status = 400; message = 'Send valid JSON.'; }
-  else if (error.type === 'entity.too.large') { status = 413; message = 'The request is too large.'; }
-  else if (!(error instanceof ApiError)) {
+  if (error.type === "entity.parse.failed") {
+    status = 400;
+    message = "Send valid JSON.";
+  } else if (error.type === "entity.too.large") {
+    status = 413;
+    message = "The request is too large.";
+  } else if (!(error instanceof ApiError)) {
     if (status >= 500) console.error(error);
     status = status >= 400 && status < 500 ? status : 500;
-    message = status === 500 ? 'Something went wrong on the server. Please try again.' : 'The request could not be processed.';
+    message =
+      status === 500
+        ? "Something went wrong on the server. Please try again."
+        : "The request could not be processed.";
   }
 
   res.status(status).json({ error: { message, fields: error.fields || {} } });

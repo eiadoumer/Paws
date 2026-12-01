@@ -28,7 +28,11 @@
   .paws-page {
     margin: 0;
   }
-  .paws-page button, .paws-page a, .paws-page input, .paws-page select, .paws-page textarea {
+  .paws-page button,
+  .paws-page a,
+  .paws-page input,
+  .paws-page select,
+  .paws-page textarea {
     -webkit-tap-highlight-color: transparent;
   }
   .paws-page button {
@@ -62,7 +66,9 @@
     background: var(--paws-surface);
     box-shadow: 0 5px 22px #29344f05;
   }
-  .paws-page .paws-primary, .paws-page .paws-secondary, .paws-page .paws-danger {
+  .paws-page .paws-primary,
+  .paws-page .paws-secondary,
+  .paws-page .paws-danger {
     @apply inline-flex items-center justify-center gap-2 rounded-xl text-sm leading-5 font-semibold;
   }
   .paws-page .paws-primary {
@@ -161,7 +167,11 @@
     &:where(.dark, .dark *) {
       border-color: color-mix(in srgb, #fff 15%, transparent);
       @supports (color: color-mix(in lab, red, red)) {
-        border-color: color-mix(in oklab, var(--color-white, #fff) 15%, transparent);
+        border-color: color-mix(
+          in oklab,
+          var(--color-white, #fff) 15%,
+          transparent
+        );
       }
     }
     &:where(.dark, .dark *) {
@@ -169,7 +179,11 @@
         @media (hover: hover) {
           background-color: color-mix(in srgb, #fff 5%, transparent);
           @supports (color: color-mix(in lab, red, red)) {
-            background-color: color-mix(in oklab, var(--color-white, #fff) 5%, transparent);
+            background-color: color-mix(
+              in oklab,
+              var(--color-white, #fff) 5%,
+              transparent
+            );
           }
         }
       }
@@ -254,14 +268,18 @@
   border-color: #61718e;
 }
 
-.paws-page .paws-side-dashboard, .paws-page .paws-side-dashboard:hover, .dark .paws-page .paws-side-dashboard, .dark .paws-page .paws-side-dashboard:hover {
+.paws-page .paws-side-dashboard,
+.paws-page .paws-side-dashboard:hover,
+.dark .paws-page .paws-side-dashboard,
+.dark .paws-page .paws-side-dashboard:hover {
   background: #29344f;
   border-color: #29344f;
   color: #ffffff;
   box-shadow: none;
 }
 
-.paws-page .paws-label-peach, .dark .paws-page .paws-label-peach {
+.paws-page .paws-label-peach,
+.dark .paws-page .paws-label-peach {
   @apply inline-flex items-center flex-wrap max-w-full mb-3 px-3 py-2;
   width: fit-content;
   border: 1px solid #ffe8dc;
@@ -271,7 +289,8 @@
   line-height: 22px;
 }
 
-.paws-page .paws-field:focus-within .paws-label-peach, .dark .paws-page .paws-field:focus-within .paws-label-peach {
+.paws-page .paws-field:focus-within .paws-label-peach,
+.dark .paws-page .paws-field:focus-within .paws-label-peach {
   color: #29344f;
 }
 
@@ -338,7 +357,9 @@
   padding: 12px 14px;
   background: linear-gradient(115deg, #26344f, #40516f);
   color: #fff7f0;
-  box-shadow: 0 14px 40px #1a253d33, 0 0 0 4px #f7d8c322;
+  box-shadow:
+    0 14px 40px #1a253d33,
+    0 0 0 4px #f7d8c322;
   line-height: 21px;
 }
 
@@ -387,16 +408,22 @@
 
 .paws-page .paws-form-section.paws-panel:focus-within {
   border-color: #29344f;
-  box-shadow: 0 0 0 3px #29344f0e, 0 10px 30px #29344f10;
+  box-shadow:
+    0 0 0 3px #29344f0e,
+    0 10px 30px #29344f10;
 }
 
 .dark .paws-page .paws-form-section.paws-panel {
   border-color: #29344f;
-  box-shadow: 0 0 0 1px #8ea0c04d, 0 8px 24px #050a1624;
+  box-shadow:
+    0 0 0 1px #8ea0c04d,
+    0 8px 24px #050a1624;
 }
 
 .dark .paws-page .paws-form-section.paws-panel:focus-within {
-  box-shadow: 0 0 0 3px #8ea0c03d, 0 10px 30px #050a1624;
+  box-shadow:
+    0 0 0 3px #8ea0c03d,
+    0 10px 30px #050a1624;
 }
 
 .paws-page {
