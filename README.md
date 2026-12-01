@@ -1,188 +1,207 @@
 # Paws: Pet Adoption Network
 
-Paws is a website that helps people in Lebanon find a pet to adopt. You can browse pets, filter them, read about each pet and its shelter, and create an account as an adopter or as a shelter. It works on phones and computers, and has a light and a dark mode.
+Paws helps people in Lebanon adopt pets. Visitors browse and filter pets and shelters. Adopters send adoption requests, and pet owners and shelters list pets and approve or decline requests from their dashboard.
 
-This is **Phase 1** of a university group project. Phase 1 is the front end only (what you see in the browser). There is no server or database yet, so the app uses pretend data that lives in the browser (see [How the mock data works](#how-the-mock-data-works)). The back end will be built with Node.js in Phase 2.
+It is a full-stack app: a **React** frontend, a **Node.js + Express** REST API, and a **MongoDB Atlas** database, with JWT login and bcrypt-hashed passwords. CSC443 group project, Phases 1 and 2.
 
 ## Team
 
-| Name | Pages |
+Eyad Oumar · Omar Bacha · Kareem Mobayed · Shawki EL Ghandour ([who built what](#team-contributions))
+
+## Links
+
+| | |
 |---|---|
-| Eyad Oumar | Pet List, Register form |
-| Omar Bacha | Home page, Login page |
-| Kareem Mobayed | Pet Details page, Shelter Details page |
-| Shawki EL Ghandour | Dashboard page, Add/Edit pet form |
+| Live website (Vercel) | https://paws-dusky-seven.vercel.app |
+| Live API (Render) | https://paws-api-bwry.onrender.com/api |
+| API docs (Swagger, try every endpoint) | https://paws-api-bwry.onrender.com/api/docs |
+| Code | https://github.com/eiadoumer/Paws |
+
+The API runs on Render's free plan, which sleeps after 15 minutes without visitors. The first request after that can take about a minute while it wakes up.
 
 ## Topic and data
 
-**Assigned topic:** Pet Adoption Network
+**Assigned topic:** Pet Adoption Network. The four data entities are stored as MongoDB collections:
 
-The app works with four kinds of data:
-
-| Data | What it is | Main information |
+| Collection | Main fields | Links |
 |---|---|---|
-| **Pets** | Animals looking for a home | name, species, breed, age (in months), size, region, status (available, pending, adopted), photo |
-| **Shelters** | Places that care for pets | name, region, address, phone, email, opening hours |
-| **Users** | People with an account | name, email, password, role (adopter or shelter), region |
-| **Adoption requests** | A user asking to adopt a pet | which pet, which user, a message, status (pending, approved, rejected) |
+| `users` | name, email (unique), passwordHash, role (`adopter` or `shelter`), region, phone, bio | `shelterId` → shelters |
+| `shelters` | name, region, address, phone, email, description, openingHours, adoptionPolicy, image | `ownerId` → users (one shelter per account) |
+| `pets` | name, species, breed, ageMonths, sex, size, region, description, image, vaccinated, neutered, traits, status (`available`, `pending`, `adopted`), isFeatured | `ownerId` → users, `shelterId` → shelters |
+| `adoptionrequests` | message, status (`pending`, `approved`, `rejected`) | `petId` → pets, `adopterId` → users |
 
-They are linked by ids. For example, a pet has a `shelterId` that points to its shelter, and a request has a `petId` and an `adopterId`.
+- **Ownership:** every pet belongs to the user who listed it (`ownerId`). Only that user can edit or delete it, or answer its requests.
+- **Pet status follows its requests:** a waiting request makes the pet `pending`, and an approved one makes it `adopted` (and declines the others). These changes run in MongoDB transactions, so a pet and its requests never disagree.
+- **Indexes** speed up the pet filters (species, region, status), "my listings" (ownerId), and enforce one shelter per account and one pending request per adopter per pet.
+- Regions are Lebanon's 8 governorates.
 
-Regions are Lebanon's 8 governorates: Beirut, Mount Lebanon, North, Akkar, Beqaa, Baalbek-Hermel, South and Nabatieh.
+## Run it locally
 
-## Live website
+You need [Node.js](https://nodejs.org/) 20 or newer, and a MongoDB database. A free [MongoDB Atlas](https://www.mongodb.com/atlas) cluster works; add your IP under **Network Access**.
 
-**Live site:** _add the Vercel link here once it is deployed_
+```bash
+git clone https://github.com/eiadoumer/Paws.git
+cd Paws
+```
 
-**Code:** https://github.com/eiadoumer/Paws
+### 1. Backend (`backend/`)
 
-## Run it on your computer
+```bash
+cd backend
+npm install
+cp .env.example .env      # then fill in the values below
+npm run seed              # adds the demo data (safe to run again)
+npm run dev               # API on http://localhost:5000/api
+```
 
-### What you need
-- [Node.js](https://nodejs.org/) version 20 or newer (this comes with `npm`)
-- [Git](https://git-scm.com/)
-
-### Steps
-1. Download the code:
-   ```bash
-   git clone https://github.com/eiadoumer/Paws.git
-   cd Paws/frontend
-   ```
-2. Install the packages the project needs:
-   ```bash
-   npm install
-   ```
-3. Start the website:
-   ```bash
-   npm run dev
-   ```
-4. Open the link it prints, usually http://localhost:5173
-
-### Other commands
-Run these inside the `frontend` folder.
-
-| Command | What it does |
+| Variable in `backend/.env` | What it is |
 |---|---|
-| `npm run dev` | Starts the site for development. It updates as you save files. |
-| `npm run build` | Makes the final version of the site in the `dist` folder. |
-| `npm run preview` | Opens that final version so you can check it. |
-| `npm run lint` | Checks the code for common mistakes. |
+| `MONGODB_URI` | Atlas connection string, ending in `/paws?...` |
+| `JWT_SECRET` | A long random string that signs login tokens. Generate one with `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"` |
+| `JWT_EXPIRES_IN` | How long a login lasts, for example `2h` |
+| `CLIENT_URL` | Frontend address(es) allowed by CORS, comma-separated, for example `http://localhost:5173` |
+| `PORT` | Optional, defaults to `5000` |
+
+Other commands: `npm test` runs the 40 API tests on a temporary in-memory database (no real data is touched), and `npm run dev:memory` runs the API on a throwaway database without Atlas.
+
+### 2. Frontend (`frontend/`)
+
+In a second terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev               # website on http://localhost:5173
+```
+
+The frontend calls `http://localhost:5000/api` by default. To use another API, set `VITE_API_URL` in `frontend/.env.local` (see `.env.example`). Other commands: `npm run build`, `npm run lint`.
 
 ### Demo accounts
-The quickest way in: on the Login page, click **Log in as Adopter** or **Log in as Shelter**. No typing needed.
 
-To log in by hand, use one of these. All demo accounts use the password **`PawsDemo123!`**
+After `npm run seed` (and on the live site), these accounts exist. They all use the password **`PawsDemo123!`**.
 
 | Email | Role |
 |---|---|
-| `alex@example.com` | Adopter |
-| `central@example.com` | Shelter (Central Paws Rescue) |
+| `alex@example.com` | Adopter, with sent requests and a few listings |
+| `central@example.com` | Shelter account of Central Paws Rescue, with listings and received requests |
+| `north@example.com`, `south@example.com` | The other two shelters |
 
-**Where is the Dashboard?** The **Dashboard** link only shows in the top bar after you log in. Logging in also takes you straight to it.
+## API documentation
 
-**Note:** refreshing the page logs you out, because the login is only kept in the pretend data (see [How the mock data works](#how-the-mock-data-works)). Just log in again.
+All endpoints are under `/api`. The full interactive reference, with request and response examples, is the Swagger page at [`/api/docs`](https://paws-api-bwry.onrender.com/api/docs).
+
+**Logging in:** `POST /api/auth/login` (or register) returns an `accessToken`. Send it on protected endpoints (🔒) as the header `Authorization: Bearer <token>`. Tokens expire after `JWT_EXPIRES_IN`.
+
+**Response format:**
+- One item: `{ "data": { ... } }`
+- A list: `{ "data": [ ... ], "meta": { "total": 18, "limit": 12, "offset": 0 } }`
+- An error: `{ "error": { "message": "Check the highlighted fields.", "fields": { "email": "This email is already registered." } } }`
+
+Ids are strings named `id`, dates are ISO strings, and passwords are never returned.
+
+**Status codes:** `400` invalid input (with `fields`) · `401` not logged in or session expired · `403` not your item or wrong role · `404` not found · `409` conflict (email taken, request already pending, pet already adopted) · `413` body too large · `500` unexpected error (no internal details).
+
+### Authentication and users (Omar)
+
+| Method | Path | Auth | Body | Success |
+|---|---|---|---|---|
+| POST | `/auth/register` | | `name, email, password, role, region`, optional `phone, bio`. Shelter accounts also send `shelter: { name, address, phone, description? }` | `201 { data: { user, accessToken, tokenType, expiresAt } }`. The user is logged in straight away; a shelter account's shelter is created at the same time. |
+| POST | `/auth/login` | | `email, password` | `200`, same as register. A wrong email or password both give the same `401`. |
+| GET | `/users/me` | 🔒 | | `200 { data: user }` |
+| PATCH | `/users/me` | 🔒 | Any of `name, region, phone, bio`; or `currentPassword` + `newPassword` | `200 { data: user }`. A password change logs out other devices and returns a new token in `session`. |
+| DELETE | `/users/me` | 🔒 | `password` | `204`. Deletes the account and its shelter, pets and requests. |
+
+Passwords need 8–72 characters with a letter and a number, and are stored only as a bcrypt hash.
+
+### Pets (Eyad: reading · Shawki: listing)
+
+| Method | Path | Auth | Body / query | Success |
+|---|---|---|---|---|
+| GET | `/pets` | | Query: `species`, `size`, `region`, `status`, `age` (`baby`, `young`, `adult`, `senior`), `search` (name or breed), `shelterId`, `featured=true`, `limit` (1–50, default 12), `offset` | `200` list of pets, newest first |
+| GET | `/pets/:id` | | | `200 { data: pet }`, `400` malformed id, `404` not found |
+| GET | `/pets/mine` | 🔒 | Query: `status`, `limit`, `offset` | `200` your own listings |
+| POST | `/pets` | 🔒 | `name, species, ageMonths, sex, size, region, description` (30–1200 characters), optional `breed, imageUrl, vaccinated, neutered, traits` | `201 { data: pet }`. The owner comes from the token. A shelter account's pets get its shelter and region. |
+| PATCH | `/pets/:id` | 🔒 owner | Any of the fields above | `200 { data: pet }`, `403` if it isn't yours |
+| DELETE | `/pets/:id` | 🔒 owner | | `204`. Its adoption requests are deleted too. |
+| GET | `/dashboard` | 🔒 | | `200` counts for the dashboard: listings by status, requests sent, received and awaiting a reply |
+
+`imageUrl` accepts a path from the site's images, an `https://` link, or an uploaded JPEG, PNG or WebP (up to 5 MB, sent as a `data:` URL).
+
+### Shelters (Kareem)
+
+| Method | Path | Auth | Body / query | Success |
+|---|---|---|---|---|
+| GET | `/shelters` | | Query: `region`, `search` (name or address), `limit`, `offset` | `200` list, each with `adoptablePetCount` |
+| GET | `/shelters/:id` | | | `200 { data: shelter }`, `404` not found |
+| POST | `/shelters` | 🔒 shelter account | `name, region, address, phone`, optional `email, description, openingHours, adoptionPolicy, imageUrl, imageAlt, establishedYear` | `201`. Only for a shelter account that has no shelter yet. |
+| PATCH | `/shelters/:id` | 🔒 owner | Any of the fields above | `200`. Changing the region also updates the account's and its pets' region. |
+| DELETE | `/shelters/:id` | 🔒 owner | | `204`, or `409` while it still has pet listings |
+
+### Adoption requests (Kareem)
+
+| Method | Path | Auth | Body / query | Success |
+|---|---|---|---|---|
+| POST | `/adoption-requests` | 🔒 adopter | `petId, message` (10–1000 characters) | `201`. Not for your own pet or an adopted one, and only one pending request per pet. |
+| GET | `/adoption-requests/sent` | 🔒 | Query: `status` | `200` requests you sent, with the pet and the owner's contact details |
+| GET | `/adoption-requests/received` | 🔒 | Query: `status` | `200` requests for your pets, with the adopter's contact details |
+| PATCH | `/adoption-requests/:id/status` | 🔒 pet owner | `status`: `approved` or `rejected` | `200`. Approving marks the pet adopted and declines its other pending requests. |
+| DELETE | `/adoption-requests/:id` | 🔒 adopter | | `204`. Cancels a pending or rejected request; approved ones are kept. |
+
+### Other
+
+| Method | Path | What it does |
+|---|---|---|
+| GET | `/health` | `{ "data": { "status": "ok" } }` when the API is running |
+| GET | `/docs` | Swagger UI. The raw OpenAPI document is at `/docs/openapi.json`. |
 
 ## Screenshots
 
-**Home page**
-![Home page](docs/screenshots/home.png)
+| Home | Pet List with filters |
+|---|---|
+| ![Home page](docs/screenshots/home.png) | ![Pet list filtered to large dogs](docs/screenshots/pet-list-filtered.png) |
+| **Pet Details** | **Shelter Details** |
+| ![Pet details page](docs/screenshots/pet-details.png) | ![Shelter details page](docs/screenshots/shelter-details.png) |
+| **Dashboard** | **Add a pet** |
+| ![Dashboard with listings](docs/screenshots/dashboard.png) | ![Form to list a new pet](docs/screenshots/pet-form-add.png) |
+| **Register** | **Dark mode** |
+| ![Register form](docs/screenshots/register.png) | ![Pet list in dark mode](docs/screenshots/pet-list-dark.png) |
 
-**Home page in dark mode** (switch with the moon button in the top bar)
-![Home page in dark mode](docs/screenshots/home-dark.png)
+<img src="docs/screenshots/pet-list-mobile.png" alt="Pet list on a phone screen" width="260">
 
-**Pet List with filters** (here: dogs, large size)
-![Pet list filtered to large dogs](docs/screenshots/pet-list-filtered.png)
+## Team contributions
 
-**Pet List in dark mode**
-![Pet list in dark mode](docs/screenshots/pet-list-dark.png)
+| Member | Phase 1 (React frontend) | Phase 2 (backend and integration) |
+|---|---|---|
+| **Eyad Oumar** | Pet List with URL filters, Register form, Navbar, Footer, dark mode, Not Found page, shared constants and mock data | Express server and app setup, MongoDB Atlas connection, middleware (JSON, logging, CORS, central errors), pet reading API with filters and pagination, seed script, combining everyone's modules into one API, connecting Pet List, Register, Pet Details and the shelter pages to the API, adoption request form, deployment on Render and Vercel, README |
+| **Omar Bacha** | Home page, Login page, shared data provider | User model, register and login, bcrypt hashing, JWT issuing and the `authenticate` middleware, `/users/me`, shared login state (`useAuth`), Login, Navbar and Home connected to the API, 28 auth tests |
+| **Kareem Mobayed** | Pet Details page, Shelter Details page | Shelter and AdoptionRequest models, shelter CRUD, the adoption request workflow with transactions, the combined Swagger page, 12 tests |
+| **Shawki EL Ghandour** | Dashboard, Add/Edit pet form | Pet model and validation (including photo checks), create, edit and delete with ownership checks, "my listings" and dashboard counts, the frontend API client, Dashboard and Add/Edit pet form on the API |
 
-**Pet Details**
-![Pet details page for Bruno](docs/screenshots/pet-details.png)
+## Challenges and how we solved them
 
-**Shelter Details**
-![Shelter details page for Central Paws Rescue](docs/screenshots/shelter-details.png)
+- **Four people's backend code in one server.** Each module was built separately, so they disagreed on ports, settings and error classes. We agreed one response and error format early, gave every module a "create it with this database connection" function, and mounted them all in one `app.js`. One shared `ApiError` class means every module's error messages reach the user.
+- **Route order.** `GET /pets/mine` was being caught by `GET /pets/:id` as if "mine" were an id. The listing routes are now mounted before the reader.
+- **Keeping data consistent.** Approving a request must update the request, decline the others and mark the pet adopted, all at once. These run in MongoDB transactions, and unique indexes stop duplicate shelters or duplicate pending requests even when two clicks arrive together.
+- **Seeding linked data.** Phase 1 used ids like `user-004`, while MongoDB needs ObjectIds. The seed turns them into fixed ObjectIds (`a000…0004`), so pets, users, shelters and requests stay linked, and running it twice adds nothing.
+- **Fast-changing filters.** Quick filter changes could let an old, slow response overwrite a newer one. Each request is cancelled with an `AbortController` when the filters change.
+- **Deployment.** Render's changing IPs needed Atlas to allow all addresses; the frontend's API address must include `/api` and needs a rebuild after changing; and opening `/pets` directly gave a 404 on Vercel until `vercel.json` sent every path to the React app.
+- **Secrets.** `JWT_SECRET` and the database password live only in `.env` and Render's settings, never in Git, with a different secret in production.
 
-**Dashboard** (after logging in with "Log in as Adopter": the top bar now shows Dashboard, "Hi, Alex" and Log out)
-![Dashboard after logging in as Alex, showing his pet listings](docs/screenshots/dashboard.png)
-
-**Add a pet**
-![Form to list a new pet](docs/screenshots/pet-form-add.png)
-
-**Edit a pet**
-![Form to edit Maple's listing](docs/screenshots/pet-form-edit.png)
-
-**Register**
-![Register form](docs/screenshots/register.png)
-
-**Login** (with the one-click demo buttons)
-![Login form with demo account buttons](docs/screenshots/login.png)
-
-**Page not found**
-![Page not found](docs/screenshots/not-found.png)
-
-**Pet List on a phone** (the top bar turns into a menu button)
-
-<img src="docs/screenshots/pet-list-mobile.png" alt="Pet list on a phone screen" width="300">
-
-## What each member built
-
-### Eyad Oumar: Pet List and Register
-- **Pet List** (`/pets`): shows every pet as a card with a status badge. You can search by name or breed and filter by species, age, size, region and status. The filters are saved in the web address, so a filtered list can be shared, and the species links on the Home page open the list already filtered. It shows how many pets match, has a "Clear filters" button and a message when nothing matches. On phones, the filters hide behind a "Show filters" button.
-- **Register** (`/register`): a sign-up form for adopters and shelters. Every field is checked (for example, a valid email, a password with at least 8 characters including a letter and a number, matching passwords). Each error appears under its field. Choosing "I'm a shelter" shows extra shelter fields. There is a show/hide password button.
-- **Top bar and footer** (on every page): the top bar has the logo and links to Home, Browse pets and Shelters, and highlights the page you are on. It shows Log in and Register, or Dashboard and Log out once you are logged in. On phones, the links fold into a menu button. The footer has quick links, the team names and the copyright line.
-- **Dark mode**: a moon/sun button in the top bar switches the whole site between light and dark. It remembers your choice, and the first time it follows your device's setting.
-- Also: the one-click demo login buttons, the "Page not found" page, the shared lists of allowed values (`constants.js`), the mock data and helper functions, and the paw favicon.
-
-### Omar Bacha: Home and Login
-- **Home** (`/`): the landing page with featured pets and quick links to browse pets by species.
-- **Login** (`/login`): a login form with checks on the email and password. A correct login remembers who is logged in and opens the dashboard.
-- Also: the shared data provider that gives every page the same data.
-
-### Kareem Mobayed: Pet Details and Shelter Details
-- **Pet Details** (`/pets/:id`): one pet's photo, facts (species, breed, age, sex, size, region), description, its shelter, and an adopt button that is disabled if the pet is not available.
-- **Shelter Details** (`/shelters/:id`): one shelter's information and the pets it cares for.
-
-### Shawki EL Ghandour: Dashboard and Add/Edit pet form
-- **Dashboard** (`/dashboard`): the user's own page, reached from the top bar once you are logged in. It has three tabs. **My listings** shows the pets they listed, with a search box, a status filter, and View, Edit and Delete buttons. **My requests** shows the adoption requests they sent. **Received requests** shows requests for their pets, with Approve and Reject buttons. Approving a request marks the pet as adopted. Counters at the top show the number of listings, received requests and adopted pets.
-- **Add/Edit pet form** (`/pets/new` and `/pets/:id/edit`): one form to list a new pet or change an existing one. Required fields are checked before saving, and you can only edit your own listings.
-- For now, the dashboard and the form always use the demo account (Alex), not the account that logged in.
-
-## How the mock data works
-
-There is no server yet, so the app pretends to have one:
-
-1. **The starting data** is written in [`frontend/src/data/mockData.js`](frontend/src/data/mockData.js): 8 users, 3 shelters, 18 pets and 12 adoption requests.
-2. **When the app opens**, a shared data box (`AppDataProvider` in [`frontend/src/context/AppDataContext.jsx`](frontend/src/context/AppDataContext.jsx)) makes a copy of that data and keeps it in React state.
-3. **Every page reads from the same box** using `useAppData()`. For example, the Pet List shows `data.pets` and the Home page picks the featured pets from it.
-4. **Pages can change the data** with `setData`. For example, logging in saves who is logged in. Because it is React state, every page that shows that data updates straight away.
-5. **Refreshing the page resets everything** to the starting data, because nothing is saved anywhere. This is expected in Phase 1.
-
-Some helper files keep the data consistent:
-- [`frontend/src/data/constants.js`](frontend/src/data/constants.js): the allowed values (species, sizes, regions, statuses, roles, age groups), so every page uses the same spelling.
-- [`frontend/src/data/selectors.js`](frontend/src/data/selectors.js): small functions to get data, like `getFeaturedPets` or `getPetAgeLabel` (turns `30` months into "2 years 6 months").
-
-In Phase 2, the starting data will come from a Node.js server instead. The pages will still use `useAppData()`, so they will need very few changes.
-
-## Built with
-
-- [React](https://react.dev/) (with function components and hooks)
-- [React Router](https://reactrouter.com/) for moving between pages
-- [Tailwind CSS](https://tailwindcss.com/) for styling, mobile first, with a dark mode
-- [Vite](https://vite.dev/) to run and build the project
-- Git and GitHub, with a branch and a pull request for every change
-
-## Project folders
+## Project structure
 
 ```
-frontend/                     the React website
-  public/images/              pet and shelter photos
-  src/components/             reusable pieces (Navbar, Footer, ThemeToggle, PetCard, FilterBar, ...)
-  src/context/                the shared data provider
-  src/data/                   mock data, allowed values and helper functions
-  src/pages/                  one file per page
-  src/pages/phase2/           Phase 2 versions of two pages, not used yet
-backend/                      the Node.js + Express API (Phase 2, in progress)
-  src/pets/                   pet listing model, routes and checks
-docs/screenshots/             pictures used in this README
-docs/phase2/                  Phase 2 notes
+frontend/                 React + Vite + Tailwind website
+  src/pages/              one file per page
+  src/components/         shared pieces (Navbar, PetCard, FilterBar, ...)
+  src/context/            login state (AuthProvider) and dashboard data
+  src/api/, src/hooks/    API client and data-loading hooks
+backend/                  Node.js + Express API
+  src/server.js           loads settings, connects to MongoDB, starts the API
+  src/app.js              middleware and routes, in order
+  src/auth/  src/pets/  src/shelters/  src/adoptionRequests/
+                          one folder per area: model, routes, checks, Swagger
+  src/seed.js, seedData.js
+                          demo data loader
+  test/                   API tests
+docs/screenshots/         pictures used in this README
 ```

@@ -1,7 +1,6 @@
-// Fictional Phase 1 data. Keep these seeds unchanged; edit a createMockData() copy.
-// Roles, regions and enum values match constants.js. Ages are always whole months.
-// Images live in /public/images (paths are case-sensitive once deployed).
-export const DEMO_USER_ID = "user-001";
+// The Phase 1 demo data, now only used by `npm run seed` to fill the database.
+// The "user-001"-style ids become fixed MongoDB ids in seed.js, so the links survive.
+// Image paths point at frontend/public/images (case-sensitive once deployed).
 export const DEMO_PASSWORD = "PawsDemo123!";
 
 const SHELTER_IMAGE = "/images/shelters/Animal-shelter.jpg";
@@ -769,16 +768,3 @@ export const mockAdoptionRequests = [
     updatedAt: "2026-11-07T10:00:00Z",
   },
 ];
-
-// One fresh copy per app session; share it through one provider above all routes.
-// A logged-out start lets Login/Register be demonstrated. For a dashboard-only
-// preview, set the returned currentUserId to DEMO_USER_ID in your provider.
-export function createMockData() {
-  return structuredClone({
-    users: mockUsers,
-    shelters: mockShelters,
-    pets: mockPets,
-    adoptionRequests: mockAdoptionRequests,
-    currentUserId: null,
-  });
-}

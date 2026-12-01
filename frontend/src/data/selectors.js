@@ -1,14 +1,8 @@
 import { DEFAULT_OPENING_HOURS } from "./constants.js";
 
-// Always pass the CURRENT shared-state arrays, rather than importing seed arrays.
-export const getFeaturedPets = (pets) =>
-  pets.filter((pet) => pet.isFeatured && pet.status === "available");
-
+// Small helpers shared by the pages. The lists passed in come from the API.
 export const getPetsByOwner = (pets, ownerId) =>
   pets.filter((pet) => pet.ownerId === ownerId);
-
-export const getPetsByShelter = (pets, shelterId) =>
-  pets.filter((pet) => shelterId != null && pet.shelterId === shelterId);
 
 export const getRequestsByAdopter = (requests, adopterId) =>
   requests.filter((request) => request.adopterId === adopterId);

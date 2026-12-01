@@ -1,12 +1,13 @@
 import { Link } from "react-router";
+import { LoadError, LoadingMessage } from "../components/LoadStatus.jsx";
 import PawIcon from "../components/PawIcon.jsx";
-import { useAppData } from "../context/AppDataContext.jsx";
 import { REGIONS } from "../data/constants.js";
 import {
   formatHours12h,
   getOpeningHours,
   splitHours,
 } from "../data/selectors.js";
+import { useApiGet } from "../hooks/useApiGet.js";
 
 /*
   Lists every shelter (/shelters) with its contact details and opening hours.
@@ -35,8 +36,8 @@ const CONTACT_LINK =
   "inline-block break-all py-1 font-medium text-navy underline decoration-coral underline-offset-4 hover:text-coral focus:outline-none focus:ring-2 focus:ring-coral rounded dark:text-white";
 
 function ShelterListPage() {
-  const { data } = useAppData();
-  const shelters = data.shelters;
+  const request = useApiGet("/shelters?limit=50");
+  const shelters = request.data ?? [];
 
   return (
     <main className="min-h-screen bg-cream px-4 py-8 sm:px-8 dark:bg-gray-950">
@@ -48,7 +49,15 @@ function ShelterListPage() {
           Visit or contact the shelters caring for pets across Lebanon.
         </p>
 
-        {shelters.length > 0 ? (
+        {request.loading ? (
+          <LoadingMessage>Loading shelters…</LoadingMessage>
+        ) : request.error ? (
+          <LoadError
+            title="We couldn't load the shelters"
+            message={request.error.message}
+            onRetry={request.retry}
+          />
+        ) : shelters.length > 0 ? (
           // One column on phones, two side by side from tablets up.
           <ul className="mt-6 grid gap-6 md:grid-cols-2">
             {shelters.map((shelter) => (
