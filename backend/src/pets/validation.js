@@ -1,4 +1,6 @@
 import sharp from "sharp";
+import { ApiError } from "../shared/errors.js";
+export { ApiError };
 
 export const SPECIES = ["dog", "cat", "rabbit", "bird", "other"];
 export const REGIONS = [
@@ -26,13 +28,6 @@ export const FIELDS = [
   "neutered",
   "traits",
 ];
-export class ApiError extends Error {
-  constructor(status, message, fields) {
-    super(message);
-    this.status = status;
-    this.fields = fields;
-  }
-}
 
 // Whitelist fields before passing anything to Mongoose; ownership/status are server-controlled.
 export function validatePet(body, { partial = false } = {}) {
