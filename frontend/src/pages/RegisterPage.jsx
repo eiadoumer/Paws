@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { REGIONS, ROLES } from "../data/constants.js";
-import { useAppData } from "../context/AppDataContext.jsx";
+import { useAuth } from "../context/useAuth.js";
 
 // Shared Tailwind classes, written once so every field looks the same.
 // Mobile first: base classes are for phones, sm:/md: add tweaks for bigger screens.
@@ -16,7 +16,8 @@ const errorClass = "mt-1.5 text-sm text-red-600 dark:text-red-400";
 
 // Checks the form values and returns an object of error messages.
 // An empty object means the form is valid.
-function validate(values, existingUsers) {
+// The server checks everything again, including whether the email is already registered.
+function validate(values) {
   const errors = {};
 
   if (!values.name.trim()) errors.name = "Enter your full name";
@@ -24,12 +25,6 @@ function validate(values, existingUsers) {
   if (!values.email.trim()) errors.email = "Enter your email";
   else if (!/^\S+@\S+\.\S+$/.test(values.email))
     errors.email = "Enter a valid email, like name@example.com";
-  else if (
-    existingUsers.some(
-      (user) => user.email.toLowerCase() === values.email.trim().toLowerCase(),
-    )
-  )
-    errors.email = "This email is already registered";
 
   if (values.password.length < 8) errors.password = "Use at least 8 characters";
   else if (!/[a-z]/i.test(values.password) || !/\d/.test(values.password))
@@ -55,9 +50,26 @@ function validate(values, existingUsers) {
   return errors;
 }
 
+// The server names shelter errors "shelter.name" etc.; the form's inputs are "shelterName" etc.
+const FORM_FIELD = {
+  "shelter.name": "shelterName",
+  "shelter.address": "shelterAddress",
+  "shelter.phone": "shelterPhone",
+  "shelter.description": "shelterDescription",
+};
+
+function toFormErrors(fields = {}) {
+  return Object.fromEntries(
+    Object.entries(fields).map(([key, message]) => [
+      FORM_FIELD[key] ?? key,
+      message,
+    ]),
+  );
+}
+
 function RegisterPage() {
   const navigate = useNavigate();
-  const { data, setData } = useAppData();
+  const { register } = useAuth();
 
   const [form, setForm] = useState({
     name: "",
@@ -75,6 +87,8 @@ function RegisterPage() {
 
   const [errors, setErrors] = useState({});
   const [showPassword, setShowPassword] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState("");
 
   function handleChange(e) {
     const { name, value, type, checked } = e.target;
@@ -84,45 +98,40 @@ function RegisterPage() {
     });
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
-    const found = validate(form, data.users);
+    if (submitting) return; // a double click must not register twice
+    const found = validate(form);
     setErrors(found);
+    setFormError("");
     if (Object.keys(found).length > 0) return; // stop if there are errors
 
-    const shelterId =
-      form.role === "shelter" ? `shelter-${crypto.randomUUID()}` : null;
-    const newUser = {
-      id: `user-${crypto.randomUUID()}`,
-      name: form.name.trim(),
-      email: form.email.trim(),
-      password: form.password,
-      role: form.role,
-      region: form.region,
-      shelterId,
-      createdAt: new Date().toISOString(),
-    };
-    const shelter = shelterId
-      ? {
-          id: shelterId,
-          ownerId: newUser.id,
-          name: form.shelterName.trim(),
-          region: form.region,
-          address: form.shelterAddress.trim(),
-          phone: form.shelterPhone.trim(),
-          email: newUser.email,
-          description: form.shelterDescription.trim(),
-          openingHours: [],
-          createdAt: newUser.createdAt,
-        }
-      : null;
-    setData((previous) => ({
-      ...previous,
-      users: [...previous.users, newUser],
-      shelters: shelter ? [...previous.shelters, shelter] : previous.shelters,
-      currentUserId: newUser.id,
-    }));
-    navigate("/dashboard");
+    setSubmitting(true);
+    try {
+      // The server creates the user, and the shelter for shelter accounts, then logs the user in.
+      // confirmPassword and terms are only checked here, never sent.
+      await register({
+        name: form.name.trim(),
+        email: form.email.trim(),
+        password: form.password,
+        role: form.role,
+        region: form.region,
+        ...(form.role === "shelter" && {
+          shelter: {
+            name: form.shelterName.trim(),
+            address: form.shelterAddress.trim(),
+            phone: form.shelterPhone.trim(),
+            description: form.shelterDescription.trim(),
+          },
+        }),
+      });
+      navigate("/dashboard");
+    } catch (error) {
+      setErrors(toFormErrors(error.fields));
+      setFormError(error.message);
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -134,6 +143,15 @@ function RegisterPage() {
         <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
           Join Paws to adopt a pet or list pets from your shelter.
         </p>
+
+        {formError && (
+          <p
+            role="alert"
+            className="mt-5 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300"
+          >
+            {formError}
+          </p>
+        )}
 
         <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-5">
           <div>
@@ -391,6 +409,7 @@ function RegisterPage() {
                   rows={3}
                   value={form.shelterDescription}
                   onChange={handleChange}
+                  maxLength={1200}
                   className={inputClass}
                 />
               </div>
@@ -420,9 +439,10 @@ function RegisterPage() {
 
           <button
             type="submit"
-            className="w-full rounded-lg bg-primary-700 px-4 py-3 text-base font-semibold text-white hover:bg-primary-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 dark:focus:ring-offset-gray-800"
+            disabled={submitting}
+            className="w-full rounded-lg bg-primary-700 px-4 py-3 text-base font-semibold text-white hover:bg-primary-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:cursor-wait disabled:opacity-70 dark:focus:ring-offset-gray-800"
           >
-            Create account
+            {submitting ? "Creating account…" : "Create account"}
           </button>
         </form>
 
