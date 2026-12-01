@@ -1,13 +1,15 @@
 import "dotenv/config";
 import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
+import { createAdoptionRequestModel } from "./adoptionRequests/AdoptionRequest.js";
 import { createUserModel } from "./auth/User.js";
 import { createPetModel } from "./pets/Pet.js";
 import {
+  mockAdoptionRequests,
   mockPets,
   mockShelters,
   mockUsers,
-} from "../../frontend/src/data/mockData.js";
+} from "./seedData.js";
 
 // Same cost as Omar's register endpoint, so seeded passwords are stored like registered ones.
 const BCRYPT_COST = 12;
@@ -32,6 +34,7 @@ await mongoose.connect(process.env.MONGODB_URI);
 const { connection } = mongoose;
 const User = createUserModel(connection);
 const Pet = createPetModel(connection);
+const AdoptionRequest = createAdoptionRequestModel(connection);
 const shelters = connection.collection("shelters");
 
 await User.init(); // builds the unique email index before any user is added
@@ -62,8 +65,7 @@ console.log(
   `Users: added ${newUsers.length}, ${mockUsers.length - newUsers.length} already there.`,
 );
 
-// Kareem's Shelter model doesn't exist yet, so shelters are written with the same fields
-// Omar's register endpoint uses for a new shelter.
+// Shelters are written with the same fields Omar's register endpoint and Kareem's Shelter model use.
 const takenShelters = await existingIds(
   shelters,
   mockShelters.map((shelter) => fixedId("b", shelter.id)),
@@ -104,6 +106,49 @@ if ((await Pet.countDocuments()) > 0) {
   }));
   await Pet.insertMany(pets);
   console.log(`Pets: added ${pets.length}.`);
+}
+
+// Pets get new ids when they are seeded, so each request finds its pet again by name and owner.
+if ((await AdoptionRequest.countDocuments()) > 0) {
+  console.log("Adoption requests: already there, nothing added.");
+} else {
+  const seededPets = await Pet.find({}, "name ownerId");
+  const petIds = new Map(
+    seededPets.map((pet) => [`${pet.name}|${pet.ownerId}`, pet._id]),
+  );
+  const requests = mockAdoptionRequests.flatMap((request) => {
+    const pet = mockPets.find((item) => item.id === request.petId);
+    const petId = pet && petIds.get(`${pet.name}|${fixedId("a", pet.ownerId)}`);
+    return petId
+      ? [
+          {
+            petId,
+            adopterId: fixedId("a", request.adopterId),
+            status: request.status,
+            message: request.message,
+            createdAt: new Date(request.createdAt),
+            updatedAt: new Date(request.updatedAt),
+          },
+        ]
+      : [];
+  });
+
+  await AdoptionRequest.init(); // builds the "one pending request per adopter per pet" index
+  await AdoptionRequest.insertMany(requests, { timestamps: false }); // keeps the Phase 1 dates
+
+  // Same rule as the requests API: approved means adopted, waiting means pending.
+  for (const petId of new Set(
+    requests.map((request) => String(request.petId)),
+  )) {
+    const own = requests.filter((request) => String(request.petId) === petId);
+    const status = own.some((request) => request.status === "approved")
+      ? "adopted"
+      : own.some((request) => request.status === "pending")
+        ? "pending"
+        : "available";
+    await Pet.updateOne({ _id: petId }, { $set: { status } });
+  }
+  console.log(`Adoption requests: added ${requests.length}.`);
 }
 
 await mongoose.disconnect();

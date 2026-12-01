@@ -1,21 +1,18 @@
 import { Link, useParams } from "react-router";
+import { LoadError, LoadingMessage } from "../components/LoadStatus.jsx";
 import PawIcon from "../components/PawIcon.jsx";
 import PetCard from "../components/PetCard.jsx";
-import { useAppData } from "../context/AppDataContext.jsx";
 import { REGIONS } from "../data/constants.js";
-import {
-  getOpeningHours,
-  getPetsByShelter,
-  splitHours,
-} from "../data/selectors.js";
+import { getOpeningHours, splitHours } from "../data/selectors.js";
+import { useApiGet } from "../hooks/useApiGet.js";
 
 /*
   Shows one shelter, looked up by the id in the URL (/shelters/:id),
   plus the animals it is caring for. Pets link here through the
   "Cared for by" link on their details page.
 
-  Shelters and pets come from the shared app data (useAppData),
-  so pets a shelter adds later show up here too.
+  The shelter comes from GET /api/shelters/:id and its animals from
+  GET /api/pets?shelterId=…, so pets a shelter adds later show up here too.
 */
 
 // Turn a stored value like "mount-lebanon" into its label "Mount Lebanon".
@@ -33,11 +30,39 @@ const CONTACT_LINK =
 
 function ShelterDetailsPage() {
   const { id } = useParams();
-  const { data } = useAppData();
-  const shelter = data.shelters.find((s) => s.id === id);
+  const shelterRequest = useApiGet(`/shelters/${encodeURIComponent(id)}`);
+  const shelter = shelterRequest.data;
+  const petsRequest = useApiGet(
+    shelter ? `/pets?shelterId=${shelter.id}&limit=50` : null,
+  );
 
-  // Unknown id in the URL.
-  if (!shelter) {
+  if (shelterRequest.loading && !shelter) {
+    return (
+      <main className="min-h-screen bg-cream px-4 py-8 sm:px-8 dark:bg-gray-950">
+        <div className="mx-auto max-w-5xl">
+          <LoadingMessage>Loading shelter…</LoadingMessage>
+        </div>
+      </main>
+    );
+  }
+
+  // 404: no shelter with this id. 400: the id in the URL isn't a valid id at all.
+  const notFound = [400, 404].includes(shelterRequest.error?.status);
+  if (shelterRequest.error && !notFound) {
+    return (
+      <main className="min-h-screen bg-cream px-4 py-8 sm:px-8 dark:bg-gray-950">
+        <div className="mx-auto max-w-5xl">
+          <LoadError
+            title="We couldn't load this shelter"
+            message={shelterRequest.error.message}
+            onRetry={shelterRequest.retry}
+          />
+        </div>
+      </main>
+    );
+  }
+
+  if (notFound || !shelter) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-cream p-6 dark:bg-gray-950">
         <div className="max-w-md rounded-2xl bg-white p-8 text-center shadow-sm ring-1 ring-navy/10 dark:bg-gray-800 dark:ring-gray-700">
@@ -60,7 +85,7 @@ function ShelterDetailsPage() {
   }
 
   // Adopted pets have left the shelter, so list only the ones still here, available first.
-  const shelterPets = getPetsByShelter(data.pets, shelter.id);
+  const shelterPets = petsRequest.data ?? [];
   const availablePets = shelterPets.filter((pet) => pet.status === "available");
   const pendingPets = shelterPets.filter((pet) => pet.status === "pending");
   const animals = [...availablePets, ...pendingPets];
@@ -72,8 +97,9 @@ function ShelterDetailsPage() {
       value: shelter.region && getLabel(REGIONS, shelter.region),
     },
     { label: "Established", value: shelter.establishedYear },
-    { label: "Animals", value: animals.length },
-    { label: "Available", value: availablePets.length },
+    // The API counts the shelter's animals that aren't adopted yet, so this shows before the list loads.
+    { label: "Animals", value: shelter.adoptablePetCount },
+    { label: "Available", value: petsRequest.data && availablePets.length },
   ].filter((fact) => fact.value || fact.value === 0);
 
   const hours = getOpeningHours(shelter);
@@ -278,7 +304,15 @@ function ShelterDetailsPage() {
             Pets currently in the care of {shelter.name}.
           </p>
 
-          {animals.length > 0 ? (
+          {petsRequest.loading ? (
+            <LoadingMessage>Loading animals…</LoadingMessage>
+          ) : petsRequest.error ? (
+            <LoadError
+              title="We couldn't load the animals"
+              message={petsRequest.error.message}
+              onRetry={petsRequest.retry}
+            />
+          ) : animals.length > 0 ? (
             <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {animals.map((pet) => (
                 <PetCard key={pet.id} pet={pet} />
