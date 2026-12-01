@@ -2,7 +2,7 @@ import "./workspace.css";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useLocation, useNavigate } from "react-router";
-import { useAppData } from "../context/AppDataContext.jsx";
+import { useAppData } from "../context/useAppData.js";
 import { REGIONS, SIZES, SPECIES } from "../data/constants.js";
 import {
   getIncomingRequests,
@@ -22,7 +22,13 @@ const dateLabel = (date) =>
   }).format(new Date(date));
 
 export default function DashboardPage() {
-  const { currentUser } = useAdoption();
+  const { currentUser, authLoading } = useAdoption();
+  if (authLoading)
+    return (
+      <p role="status" className="p-8">
+        Restoring your session…
+      </p>
+    );
   return (
     <PawsPage>
       <WorkspaceLayout
@@ -53,12 +59,34 @@ export default function DashboardPage() {
 }
 
 function DashboardContent() {
-  const { data, currentUser, deletePet, reviewRequest } = useAdoption();
+  const {
+    data,
+    currentUser,
+    deletePet,
+    reviewRequest,
+    apiEnabled,
+    loading,
+    error,
+    requestsLoading,
+    requestsError,
+    summary,
+    loadWorkspace,
+    loadRequests,
+  } = useAdoption();
+  const [mutating, setMutating] = useState(false);
+  const [mutationError, setMutationError] = useState("");
   const [tab, setTab] = useState("listings");
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("all");
   const [dialog, setDialog] = useState(null);
   const [notice, setNotice] = useState(null);
+  useEffect(() => setMutationError(""), [dialog?.pet?.id, dialog?.request?.id]);
+  useEffect(() => {
+    if (apiEnabled) loadWorkspace().catch(() => {});
+  }, [apiEnabled, currentUser.id, loadWorkspace]);
+  useEffect(() => {
+    if (apiEnabled && tab !== "listings") loadRequests(tab).catch(() => {});
+  }, [apiEnabled, currentUser.id, tab, loadRequests]);
   const location = useLocation();
   const navigate = useNavigate();
   useEffect(() => {
@@ -102,34 +130,50 @@ function DashboardContent() {
       id: "listings",
       name: "My listings",
       icon: "paw",
-      count: listings.length,
+      count: summary?.listings ?? listings.length,
     },
-    { id: "sent", name: "My requests", icon: "send", count: sent.length },
+    {
+      id: "sent",
+      name: "My requests",
+      icon: "send",
+      count: summary?.requestsSent ?? sent.length,
+    },
     {
       id: "received",
       name: "Received requests",
       icon: "inbox",
-      count: received.length,
+      count: summary?.requestsReceived ?? received.length,
     },
   ];
-  function confirmAction() {
-    if (dialog.kind === "delete") {
-      deletePet(dialog.pet.id);
-      setNotice({ message: `${dialog.pet.name}’s listing was removed.` });
-    } else {
-      reviewRequest(
-        dialog.request.id,
-        dialog.kind === "approve" ? "approved" : "rejected",
-      );
-      setNotice({
-        message:
-          dialog.kind === "approve"
-            ? `${dialog.pet.name} has found a home. Adoption confirmed!`
-            : `The request for ${dialog.pet.name} was declined.`,
-      });
+  async function confirmAction() {
+    if (mutating) return;
+    setMutating(true);
+    setMutationError("");
+    try {
+      if (dialog.kind === "delete") {
+        await deletePet(dialog.pet.id);
+        setNotice({ message: `${dialog.pet.name}’s listing was removed.` });
+      } else {
+        await reviewRequest(
+          dialog.request.id,
+          dialog.kind === "approve" ? "approved" : "rejected",
+        );
+        setNotice({
+          message:
+            dialog.kind === "approve"
+              ? `${dialog.pet.name} has found a home.`
+              : `The request for ${dialog.pet.name} was declined.`,
+        });
+      }
+      setDialog(null);
+    } catch (reason) {
+      setMutationError(reason.message);
+    } finally {
+      setMutating(false);
     }
-    setDialog(null);
   }
+  const pageError = tab === "listings" ? error : requestsError;
+  const pageLoading = loading || (tab !== "listings" && requestsLoading);
   return (
     <div>
       {notice &&
@@ -219,184 +263,215 @@ function DashboardContent() {
           </select>
         </label>
       </div>
-      <div key={tab}>
-        {tab === "listings" ? (
-          visiblePets.length ? (
-            <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-              {visiblePets.map((pet) => (
-                <article
-                  key={pet.id}
-                  className="paws-pet-card paws-panel overflow-hidden"
-                >
-                  <div className="paws-pet-photo relative">
-                    <PetImage
-                      pet={pet}
-                      className="aspect-[4/3] w-full object-cover"
-                    />
-                    <span className="absolute top-3 left-3">
-                      <StatusBadge status={pet.status} />
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setDialog({ kind: "delete", pet })}
-                      aria-label={`Remove ${pet.name}'s listing`}
-                      className="absolute top-3 right-3 grid h-8 w-8 place-items-center rounded-full bg-white/90 text-[#6f7480] transition hover:text-rose-700"
+      {mutationError && (
+        <p role="alert" className="my-4 text-rose-700">
+          {mutationError}
+        </p>
+      )}
+      {pageError && (
+        <div role="alert" className="my-4">
+          <p>{pageError}</p>
+          <button
+            type="button"
+            className="paws-secondary mt-3"
+            onClick={() =>
+              (tab === "listings" ? loadWorkspace() : loadRequests(tab)).catch(
+                () => {},
+              )
+            }
+          >
+            Try again
+          </button>
+        </div>
+      )}
+      {pageLoading ? (
+        <p role="status" className="py-8">
+          Loading your workspace…
+        </p>
+      ) : (
+        !pageError && (
+          <div key={tab}>
+            {tab === "listings" ? (
+              visiblePets.length ? (
+                <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+                  {visiblePets.map((pet) => (
+                    <article
+                      key={pet.id}
+                      className="paws-pet-card paws-panel overflow-hidden"
                     >
-                      <Icon name="trash" size={15} />
-                    </button>
-                  </div>
-                  <div className="p-5">
-                    <div className="flex items-start justify-between gap-2">
-                      <h3 className="paws-title text-2xl">{pet.name}</h3>
-                      <span className="paws-muted mt-1 text-xs capitalize">
-                        {pet.sex}
-                      </span>
-                    </div>
-                    <p className="paws-muted mt-1 text-xs">
-                      {pet.breed || pet.species} ·{" "}
-                      {getPetAgeLabel(pet.ageMonths)}
-                    </p>
-                    <p className="paws-muted mt-3 flex items-center gap-1 text-xs">
-                      <Icon name="pin" size={14} />
-                      {labelRegion(pet.region)} region
-                      <span className="ml-auto capitalize">{pet.size}</span>
-                    </p>
-                    <div className="mt-5 flex gap-2 border-t border-[#eee5df] pt-4 dark:border-white/10">
-                      <Link
-                        to={`/pets/${pet.id}/edit`}
-                        className="paws-secondary flex-1 px-2 py-2 text-xs"
-                      >
-                        <Icon name="edit" size={14} />
-                        Edit listing
-                      </Link>
-                      <Link
-                        to={`/pets/${pet.id}`}
-                        className="paws-icon-button border border-[#eee1da] dark:border-white/15"
-                        aria-label={`View ${pet.name}`}
-                      >
-                        <Icon name="arrow" size={17} />
-                      </Link>
-                    </div>
-                  </div>
-                </article>
-              ))}
-            </div>
-          ) : (
-            <EmptyState
-              title={
-                listings.length
-                  ? "No matching pets"
-                  : "Their next chapter starts with you"
-              }
-              description={
-                listings.length
-                  ? "Try a different search or status filter."
-                  : "Create your first listing and help a pet find a loving home."
-              }
-              action={listings.length ? undefined : "List a pet"}
-              to="/pets/new"
-            />
-          )
-        ) : requests.length ? (
-          <div className="space-y-4">
-            {requests.map((request) => {
-              const pet = data.pets.find((item) => item.id === request.petId);
-              const adopter = data.users.find(
-                (item) => item.id === request.adopterId,
-              );
-              if (!pet || !adopter) return null;
-              return (
-                <article
-                  key={request.id}
-                  className="paws-request paws-panel p-5 sm:p-6"
-                >
-                  <div className="flex flex-wrap items-start gap-4">
-                    <PetImage
-                      pet={pet}
-                      className="h-16 w-16 rounded-2xl object-cover"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <Link
-                        to={`/pets/${pet.id}`}
-                        className="paws-title text-2xl hover:underline"
-                      >
-                        {pet.name}
-                      </Link>
-                      <p className="paws-muted mt-1 text-xs">
-                        {tab === "received"
-                          ? `From ${adopter.name}`
-                          : `To ${data.users.find((user) => user.id === pet.ownerId)?.name || "the lister"}`}{" "}
-                        · {dateLabel(request.createdAt)}
+                      <div className="paws-pet-photo relative">
+                        <PetImage
+                          pet={pet}
+                          className="aspect-[4/3] w-full object-cover"
+                        />
+                        <span className="absolute top-3 left-3">
+                          <StatusBadge status={pet.status} />
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setDialog({ kind: "delete", pet })}
+                          aria-label={`Remove ${pet.name}'s listing`}
+                          className="absolute top-3 right-3 grid h-8 w-8 place-items-center rounded-full bg-white/90 text-[#6f7480] transition hover:text-rose-700"
+                        >
+                          <Icon name="trash" size={15} />
+                        </button>
+                      </div>
+                      <div className="p-5">
+                        <div className="flex items-start justify-between gap-2">
+                          <h3 className="paws-title text-2xl">{pet.name}</h3>
+                          <span className="paws-muted mt-1 text-xs capitalize">
+                            {pet.sex}
+                          </span>
+                        </div>
+                        <p className="paws-muted mt-1 text-xs">
+                          {pet.breed || pet.species} ·{" "}
+                          {getPetAgeLabel(pet.ageMonths)}
+                        </p>
+                        <p className="paws-muted mt-3 flex items-center gap-1 text-xs">
+                          <Icon name="pin" size={14} />
+                          {labelRegion(pet.region)} region
+                          <span className="ml-auto capitalize">{pet.size}</span>
+                        </p>
+                        <div className="mt-5 flex gap-2 border-t border-[#eee5df] pt-4 dark:border-white/10">
+                          <Link
+                            to={`/pets/${pet.id}/edit`}
+                            className="paws-secondary flex-1 px-2 py-2 text-xs"
+                          >
+                            <Icon name="edit" size={14} />
+                            Edit listing
+                          </Link>
+                          <Link
+                            to={`/pets/${pet.id}`}
+                            className="paws-icon-button border border-[#eee1da] dark:border-white/15"
+                            aria-label={`View ${pet.name}`}
+                          >
+                            <Icon name="arrow" size={17} />
+                          </Link>
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <EmptyState
+                  title={
+                    listings.length
+                      ? "No matching pets"
+                      : "Their next chapter starts with you"
+                  }
+                  description={
+                    listings.length
+                      ? "Try a different search or status filter."
+                      : "Create your first listing and help a pet find a loving home."
+                  }
+                  action={listings.length ? undefined : "List a pet"}
+                  to="/pets/new"
+                />
+              )
+            ) : requests.length ? (
+              <div className="space-y-4">
+                {requests.map((request) => {
+                  const pet = data.pets.find(
+                    (item) => item.id === request.petId,
+                  );
+                  const adopter = data.users.find(
+                    (item) => item.id === request.adopterId,
+                  );
+                  if (!pet || !adopter) return null;
+                  return (
+                    <article
+                      key={request.id}
+                      className="paws-request paws-panel p-5 sm:p-6"
+                    >
+                      <div className="flex flex-wrap items-start gap-4">
+                        <PetImage
+                          pet={pet}
+                          className="h-16 w-16 rounded-2xl object-cover"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <Link
+                            to={`/pets/${pet.id}`}
+                            className="paws-title text-2xl hover:underline"
+                          >
+                            {pet.name}
+                          </Link>
+                          <p className="paws-muted mt-1 text-xs">
+                            {tab === "received"
+                              ? `From ${adopter.name}`
+                              : `To ${data.users.find((user) => user.id === pet.ownerId)?.name || "the lister"}`}{" "}
+                            · {dateLabel(request.createdAt)}
+                          </p>
+                        </div>
+                        <StatusBadge status={request.status} />
+                      </div>
+                      <p className="paws-muted mt-4 rounded-xl bg-[#faf5f1] px-4 py-3 text-sm leading-6 dark:bg-[#1e293d]">
+                        {request.message}
                       </p>
-                    </div>
-                    <StatusBadge status={request.status} />
-                  </div>
-                  <p className="paws-muted mt-4 rounded-xl bg-[#faf5f1] px-4 py-3 text-sm leading-6 dark:bg-[#1e293d]">
-                    {request.message}
-                  </p>
-                  {tab === "received" && request.status === "pending" && (
-                    <div className="mt-4 flex flex-wrap items-center gap-3">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setDialog({ kind: "approve", pet, request })
-                        }
-                        className="paws-primary py-2.5 text-xs"
-                      >
-                        <Icon name="check" size={16} />
-                        Approve adoption
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setDialog({ kind: "reject", pet, request })
-                        }
-                        className="paws-secondary py-2.5 text-xs"
-                      >
-                        Decline
-                      </button>
-                      <span className="paws-muted text-xs">
-                        Take a moment to find the right fit.
-                      </span>
-                    </div>
-                  )}
-                  {request.status === "approved" && (
-                    <p className="mt-4 flex items-center gap-2 text-xs font-medium text-sky-800 dark:text-sky-200">
-                      <Icon name="heart" size={15} />
-                      {tab === "sent"
-                        ? "A new beginning together. Your adoption is confirmed."
-                        : "A happy new beginning. Adoption completed."}
-                    </p>
-                  )}
-                </article>
-              );
-            })}
+                      {tab === "received" && request.status === "pending" && (
+                        <div className="mt-4 flex flex-wrap items-center gap-3">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setDialog({ kind: "approve", pet, request })
+                            }
+                            className="paws-primary py-2.5 text-xs"
+                          >
+                            <Icon name="check" size={16} />
+                            Approve adoption
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setDialog({ kind: "reject", pet, request })
+                            }
+                            className="paws-secondary py-2.5 text-xs"
+                          >
+                            Decline
+                          </button>
+                          <span className="paws-muted text-xs">
+                            Take a moment to find the right fit.
+                          </span>
+                        </div>
+                      )}
+                      {request.status === "approved" && (
+                        <p className="mt-4 flex items-center gap-2 text-xs font-medium text-sky-800 dark:text-sky-200">
+                          <Icon name="heart" size={15} />
+                          {tab === "sent"
+                            ? "A new beginning together. Your adoption is confirmed."
+                            : "A happy new beginning. Adoption completed."}
+                        </p>
+                      )}
+                    </article>
+                  );
+                })}
+              </div>
+            ) : (
+              <EmptyState
+                title={
+                  query || status !== "all"
+                    ? "No matching requests"
+                    : tab === "sent"
+                      ? "Your new friend is out there"
+                      : "Good connections take a little time"
+                }
+                description={
+                  query || status !== "all"
+                    ? "Try clearing your search or choosing another status."
+                    : tab === "sent"
+                      ? "Browse the pets and send a request when someone catches your heart."
+                      : "Requests from interested adopters will appear here."
+                }
+                action={
+                  tab === "sent" && !query && status === "all"
+                    ? "Find a friend"
+                    : undefined
+                }
+                to="/pets"
+              />
+            )}
           </div>
-        ) : (
-          <EmptyState
-            title={
-              query || status !== "all"
-                ? "No matching requests"
-                : tab === "sent"
-                  ? "Your new friend is out there"
-                  : "Good connections take a little time"
-            }
-            description={
-              query || status !== "all"
-                ? "Try clearing your search or choosing another status."
-                : tab === "sent"
-                  ? "Browse the pets and send a request when someone catches your heart."
-                  : "Requests from interested adopters will appear here."
-            }
-            action={
-              tab === "sent" && !query && status === "all"
-                ? "Find a friend"
-                : undefined
-            }
-            to="/pets"
-          />
-        )}
-      </div>
+        )
+      )}
       {dialog && (
         <ConfirmDialog
           title={
@@ -408,7 +483,7 @@ function DashboardContent() {
           }
           description={
             dialog.kind === "delete"
-              ? "This removes the listing and its related requests from this demo session."
+              ? "This permanently removes the listing and its related requests."
               : dialog.kind === "approve"
                 ? "Confirming completes this adoption. Other pending requests for this pet will be declined, and the listing will be marked adopted."
                 : "The adopter will see this request as rejected in their dashboard."
@@ -421,7 +496,11 @@ function DashboardContent() {
                 : "Decline request"
           }
           danger={dialog.kind !== "approve"}
-          onClose={() => setDialog(null)}
+          busy={mutating}
+          error={mutationError}
+          onClose={() => {
+            if (!mutating) setDialog(null);
+          }}
           onConfirm={confirmAction}
         />
       )}
@@ -596,6 +675,8 @@ export function ConfirmDialog({
   danger = false,
   onConfirm,
   onClose,
+  busy = false,
+  error = "",
 }) {
   const ref = useRef(null);
   const id = useId();
@@ -611,7 +692,7 @@ export function ConfirmDialog({
       aria-describedby={`${id}-description`}
       onCancel={(event) => {
         event.preventDefault();
-        onClose();
+        if (!busy) onClose();
       }}
       className="paws-dialog m-auto w-[calc(100%-2rem)] max-w-md rounded-3xl border-0 bg-white p-7 text-[#29344f] shadow-2xl backdrop:bg-[#1b253a]/50 dark:bg-[#28334a] dark:text-stone-100"
     >
@@ -626,9 +707,15 @@ export function ConfirmDialog({
       <p id={`${id}-description`} className="paws-muted mt-3 text-sm leading-6">
         {description}
       </p>
+      {error && (
+        <p role="alert" className="mt-4 text-rose-700">
+          {error}
+        </p>
+      )}
       <div className="mt-7 flex flex-wrap justify-end gap-3">
         <button
           autoFocus
+          disabled={busy}
           type="button"
           onClick={onClose}
           className="paws-secondary"
@@ -637,10 +724,11 @@ export function ConfirmDialog({
         </button>
         <button
           type="button"
+          disabled={busy}
           onClick={onConfirm}
           className={danger ? "paws-danger" : "paws-primary"}
         >
-          {confirmLabel}
+          {busy ? "Saving…" : confirmLabel}
         </button>
       </div>
     </dialog>
@@ -683,148 +771,15 @@ export function SignedOutState() {
   );
 }
 
+// The shared provider supplies the already-authenticated listing workspace.
+// Teammates connect useListingWorkspace in AppDataContext; this module owns no login code.
 export function useAdoption() {
   const context = useAppData();
-  if (!context) throw new Error("Wrap the application in AppDataProvider.");
-  const { data, setData } = context;
-  const currentUser =
-    data.users.find((user) => user.id === data.currentUserId) || null;
-  const dispatch = (action) =>
-    setData((previous) => adoptionReducer(previous, action));
-  return {
-    data,
-    currentUser,
-    dispatch,
-    setCurrentUser: (id) => dispatch({ type: "SET_USER", id }),
-    savePet: (values, existingId) => {
-      const id = existingId || `pet-${crypto.randomUUID()}`;
-      dispatch({
-        type: "SAVE_PET",
-        id,
-        values,
-        edit: Boolean(existingId),
-        now: new Date().toISOString(),
-      });
-      return id;
-    },
-    deletePet: (id) => dispatch({ type: "DELETE_PET", id }),
-    reviewRequest: (id, status) =>
-      dispatch({
-        type: "REVIEW_REQUEST",
-        id,
-        status,
-        now: new Date().toISOString(),
-      }),
-  };
-}
-
-function adoptionReducer(state, action) {
-  if (action.type === "SET_USER")
-    return action.id === null ||
-      state.users.some((user) => user.id === action.id)
-      ? { ...state, currentUserId: action.id }
-      : state;
-  const currentUser = state.users.find(
-    (user) => user.id === state.currentUserId,
-  );
-  if (!currentUser) return state;
-  if (action.type === "SAVE_PET") {
-    if (Object.keys(validatePetForm(action.values)).length) return state;
-    const existing = state.pets.find((pet) => pet.id === action.id);
-    if (
-      (action.edit && !existing) ||
-      (existing && (!action.edit || existing.ownerId !== currentUser.id))
-    )
-      return state;
-    const values = normalizePetForm(action.values);
-    const shelter = state.shelters.find(
-      (item) => item.id === currentUser.shelterId,
+  if (!context?.listings)
+    throw new Error(
+      "Connect useListingWorkspace to AppDataContext.listings before mounting these Phase 2 pages.",
     );
-    if (shelter) values.region = shelter.region;
-    const pet = existing
-      ? { ...existing, ...values, updatedAt: action.now }
-      : {
-          ...values,
-          id: action.id,
-          ownerId: currentUser.id,
-          shelterId: currentUser.shelterId,
-          status: "available",
-          isFeatured: false,
-          createdAt: action.now,
-          updatedAt: action.now,
-        };
-    return {
-      ...state,
-      pets: existing
-        ? state.pets.map((item) => (item.id === pet.id ? pet : item))
-        : [pet, ...state.pets],
-    };
-  }
-  if (action.type === "DELETE_PET") {
-    if (
-      !state.pets.some(
-        (pet) => pet.id === action.id && pet.ownerId === currentUser.id,
-      )
-    )
-      return state;
-    return {
-      ...state,
-      pets: state.pets.filter((pet) => pet.id !== action.id),
-      adoptionRequests: state.adoptionRequests.filter(
-        (request) => request.petId !== action.id,
-      ),
-    };
-  }
-  if (action.type === "REVIEW_REQUEST") {
-    const request = state.adoptionRequests.find(
-      (item) => item.id === action.id,
-    );
-    const pet = state.pets.find((item) => item.id === request?.petId);
-    if (
-      !request ||
-      !pet ||
-      pet.ownerId !== currentUser.id ||
-      request.status !== "pending" ||
-      pet.status === "adopted" ||
-      !["approved", "rejected"].includes(action.status)
-    )
-      return state;
-    const adoptionRequests = state.adoptionRequests.map((item) => {
-      if (item.id === request.id)
-        return { ...item, status: action.status, updatedAt: action.now };
-      if (
-        action.status === "approved" &&
-        item.petId === pet.id &&
-        item.status === "pending"
-      )
-        return { ...item, status: "rejected", updatedAt: action.now };
-      return item;
-    });
-    const nextStatus =
-      action.status === "approved"
-        ? "adopted"
-        : pet.status === "pending" &&
-            !adoptionRequests.some(
-              (item) => item.petId === pet.id && item.status === "pending",
-            )
-          ? "available"
-          : pet.status;
-    return {
-      ...state,
-      adoptionRequests,
-      pets: state.pets.map((item) =>
-        item.id === pet.id
-          ? {
-              ...item,
-              status: nextStatus,
-              isFeatured: nextStatus === "adopted" ? false : item.isFeatured,
-              updatedAt: action.now,
-            }
-          : item,
-      ),
-    };
-  }
-  return state;
+  return context.listings;
 }
 
 export const emptyPetForm = {
@@ -905,24 +860,6 @@ export function validatePetForm(values) {
     errors.imageUrl = "Choose a valid JPEG, PNG, or WebP photo up to 5 MB.";
   return errors;
 }
-export function normalizePetForm(values) {
-  return {
-    name: values.name.trim(),
-    species: values.species,
-    breed: (values.breed || "").trim(),
-    ageMonths: Number(values.ageMonths),
-    sex: values.sex,
-    size: values.size,
-    region: values.region,
-    description: values.description.trim(),
-    imageUrl: values.imageUrl?.trim() || getDefaultPetImage(values.species),
-    imageAlt: `Portrait of ${values.name.trim()}`,
-    vaccinated: Boolean(values.vaccinated),
-    neutered: Boolean(values.neutered),
-    traits: [...new Set(values.traits || [])].slice(0, 6),
-  };
-}
-
 export function PawsPage({ children }) {
   const { pathname } = useLocation();
   useLayoutEffect(() => {

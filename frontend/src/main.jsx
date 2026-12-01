@@ -10,11 +10,12 @@ createRoot(document.getElementById("root")).render(
   <StrictMode>
     {/* BrowserRouter lets every component inside use links and read the URL */}
     <BrowserRouter>
-      <AppDataProvider>
-        <AuthProvider>
+      {/* AppDataProvider loads the Dashboard data for the logged-in user, so it sits inside AuthProvider */}
+      <AuthProvider>
+        <AppDataProvider>
           <App />
-        </AuthProvider>
-      </AppDataProvider>
+        </AppDataProvider>
+      </AuthProvider>
     </BrowserRouter>
   </StrictMode>,
 );

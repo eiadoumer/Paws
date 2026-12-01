@@ -6,7 +6,6 @@ import {
   storeSession,
 } from "../auth/sessionStorage.js";
 import { AuthContext, SESSION_EXPIRED } from "./authContext.js";
-import { useAppData } from "./AppDataContext.jsx";
 
 // Shared login state for the whole app.
 //
@@ -27,8 +26,6 @@ const LOGGED_OUT = {
 };
 
 export function AuthProvider({ children }) {
-  const { setData } = useAppData();
-
   // A saved login (from localStorage) is read once, when the app starts.
   const [saved] = useState(readStoredSession);
   const [session, setSession] = useState(() =>
@@ -98,19 +95,6 @@ export function AuthProvider({ children }) {
     );
     return () => clearTimeout(timer);
   }, [session.status, session.expiresAt, signOut]);
-
-  // Keep the shared data's currentUserId in step, for pages that still read it.
-  useEffect(() => {
-    if (session.status === "loading") return;
-    const user = session.user;
-    setData((previous) => ({
-      ...previous,
-      users: user
-        ? [...previous.users.filter((u) => u.id !== user.id), user]
-        : previous.users,
-      currentUserId: user ? user.id : null,
-    }));
-  }, [session.status, session.user, setData]);
 
   const handleUnauthorized = useCallback(
     () => signOut(SESSION_EXPIRED),
